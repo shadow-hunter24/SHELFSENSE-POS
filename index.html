@@ -694,7 +694,7 @@
                 </div>
               </div>
               <div class="col-md-4">
-                <div class="stat-card success admin-only" onclick="showSection('analytics')" style="cursor:pointer;" title="Go to Analytics">
+                <div class="stat-card success admin-only" id="revenue-card" style="cursor:pointer;" title="Go to Analytics" onclick="showSection('analytics')">
                   <div class="d-flex justify-content-between align-items-center">
                     <div>
                       <h3 id="today-revenue" class="mb-0">GH₵0.00</h3>
@@ -1944,6 +1944,18 @@
                     </tbody>
                   </table>
                 </div>
+                <!-- Pagination -->
+                <div id="receipt-history-pagination" class="d-flex justify-content-between align-items-center mt-3" style="display:none!important;">
+                  <small class="text-muted" id="rh-page-info"></small>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-secondary" id="rh-prev-btn" onclick="_receiptPage--; renderReceiptHistoryPage();" disabled>
+                      <i class="bi bi-chevron-left"></i> Prev
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" id="rh-next-btn" onclick="_receiptPage++; renderReceiptHistoryPage();">
+                      Next <i class="bi bi-chevron-right"></i>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -2429,7 +2441,12 @@
                     </div>
                     <div class="col-md-4">
                       <label for="user-password" class="form-label">Password</label>
-                      <input id="user-password" type="password" class="form-control" name="password" autocomplete="new-password" required>
+                      <div class="input-group">
+                        <input id="user-password" type="password" class="form-control" name="password" autocomplete="new-password" required>
+                        <button type="button" class="btn btn-outline-secondary" id="toggle-user-password" title="Show password">
+                          <i class="bi bi-eye"></i>
+                        </button>
+                      </div>
                     </div>
                     <div class="col-md-4">
                       <label for="user-role" class="form-label">Role</label>
@@ -4557,6 +4574,12 @@
 
     // Dashboard functions
     async function loadDashboard() {
+      // Show loading state on stat cards
+      ['total-products','total-stock','low-stock-items','total-receipts','today-revenue'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span>';
+      });
+
       try {
         // Load stats - request large page size to get all products for count
         const [productsCount, stockTotals, receiptsData] = await Promise.all([
@@ -6686,93 +6709,85 @@
       }
     }
 
+    // Receipt history state
+    let _allReceiptItems = [];
+    let _receiptPage = 1;
+    const _receiptPageSize = 25;
+
     async function loadReceiptHistory(filters = {}) {
       try {
-        // Build query string with filters
         const params = new URLSearchParams();
-        if (filters.search) params.append('q', filters.search);
+        if (filters.search)     params.append('q',           filters.search);
         if (filters.filterType) params.append('filter_type', filters.filterType);
-        if (filters.startDate) params.append('start_date', filters.startDate);
-        if (filters.endDate) params.append('end_date', filters.endDate);
-        
-        const queryString = params.toString();
-        const url = queryString ? `api/receipts.php?${queryString}` : 'api/receipts.php';
-        
+        if (filters.startDate)  params.append('start_date',  filters.startDate);
+        if (filters.endDate)    params.append('end_date',    filters.endDate);
+
+        const url = params.toString() ? `api/receipts.php?${params}` : 'api/receipts.php';
         const data = await apiCall(url);
-        const tbody = document.getElementById('tbl-receipt-history');
+
         const isAdmin = currentUser && currentUser.role === 'admin';
-        
-        // Update section title based on user role
         const sectionTitle = document.querySelector('#section-receipt-history h2');
-        if (isAdmin) {
-          sectionTitle.innerHTML = '<i class="bi bi-clock-history"></i> Receipt History (All Users)';
-        } else {
-          sectionTitle.innerHTML = '<i class="bi bi-clock-history"></i> My Receipt History';
-        }
-        
-        if (data.items.length === 0) {
-          const colspan = isAdmin ? '8' : '7';
-          tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted">No receipts found</td></tr>`;
-          return;
-        }
-        
-        tbody.innerHTML = data.items.map(receipt => {
-          // Truncate products list if too long
-          const products = receipt.products || 'N/A';
-          const productsDisplay = products.length > 50 
-            ? products.substring(0, 50) + '...' 
-            : products;
-          
-          // Calculate profit margin for badge color
-          const profitMargin = receipt.total > 0 ? ((receipt.total_profit || 0) / receipt.total) * 100 : 0;
-          const profitBadgeClass = profitMargin >= 20 ? 'bg-success' : profitMargin >= 10 ? 'bg-warning' : 'bg-danger';
-          
-          return `
-          <tr>
-            <td>${receipt.invoice_number}</td>
-            <td>
-              <small class="text-muted" title="${products}">
-                ${productsDisplay}
-              </small>
-            </td>
-            <td>${receipt.customer_name || 'N/A'}</td>
-            <td>${formatCurrency(receipt.total)}</td>
-            ${isAdmin ? `
-              <td>
-                <span class="badge ${profitBadgeClass}">
-                  ${formatCurrency(receipt.total_profit || 0)}
-                </span>
-                <br>
-                <small class="text-muted">${profitMargin.toFixed(1)}%</small>
-              </td>
-            ` : ''}
-            <td>${formatDate(receipt.created_at)}</td>
-            <td>
-              <span class="badge bg-info">
-                ${receipt.created_by_username || 'Unknown'}
-              </span>
-            </td>
-            <td class="no-print">
-              <button class="btn btn-sm btn-info me-1" onclick="viewReceipt(${receipt.id})" title="View Receipt">
-                <i class="bi bi-eye"></i>
-              </button>
-              <button class="btn btn-sm btn-primary me-1" onclick="viewAndPrintReceipt(${receipt.id})" title="Print Receipt">
-                <i class="bi bi-printer"></i>
-              </button>
-              ${isAdmin ? `
-                <button class="btn btn-sm btn-danger" onclick="deleteReceipt(${receipt.id}, '${receipt.invoice_number}')" title="Delete Receipt">
-                  <i class="bi bi-trash"></i>
-                </button>
-              ` : ''}
-            </td>
-          </tr>
-        `;
-        }).join('');
+        if (sectionTitle) sectionTitle.innerHTML = isAdmin
+          ? '<i class="bi bi-clock-history"></i> Receipt History (All Users)'
+          : '<i class="bi bi-clock-history"></i> My Receipt History';
+
+        _allReceiptItems = data.items || [];
+        _receiptPage = 1;
+        renderReceiptHistoryPage();
       } catch (error) {
         console.error('Failed to load receipt history:', error);
         const tbody = document.getElementById('tbl-receipt-history');
         const colspan = (currentUser && currentUser.role === 'admin') ? '8' : '7';
         tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-danger">Failed to load receipts</td></tr>`;
+      }
+    }
+
+    function renderReceiptHistoryPage() {
+      const isAdmin = currentUser && currentUser.role === 'admin';
+      const total   = _allReceiptItems.length;
+      const pages   = Math.max(1, Math.ceil(total / _receiptPageSize));
+      _receiptPage  = Math.min(Math.max(1, _receiptPage), pages);
+      const start   = (_receiptPage - 1) * _receiptPageSize;
+      const items   = _allReceiptItems.slice(start, start + _receiptPageSize);
+
+      const tbody = document.getElementById('tbl-receipt-history');
+      const colspan = isAdmin ? '8' : '7';
+
+      if (total === 0) {
+        tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted py-4">No receipts found</td></tr>`;
+      } else {
+        tbody.innerHTML = items.map(receipt => {
+          const products = receipt.products || 'N/A';
+          const productsDisplay = products.length > 50 ? products.substring(0, 50) + '...' : products;
+          const profitMargin = receipt.total > 0 ? ((receipt.total_profit || 0) / receipt.total) * 100 : 0;
+          const profitBadgeClass = profitMargin >= 20 ? 'bg-success' : profitMargin >= 10 ? 'bg-warning' : 'bg-danger';
+          return `<tr>
+            <td>${receipt.invoice_number}</td>
+            <td><small class="text-muted" title="${escapeHtml(products)}">${escapeHtml(productsDisplay)}</small></td>
+            <td>${escapeHtml(receipt.customer_name || 'N/A')}</td>
+            <td>${formatCurrency(receipt.total)}</td>
+            ${isAdmin ? `<td><span class="badge ${profitBadgeClass}">${formatCurrency(receipt.total_profit || 0)}</span><br><small class="text-muted">${profitMargin.toFixed(1)}%</small></td>` : ''}
+            <td>${formatDate(receipt.created_at)}</td>
+            <td><span class="badge bg-info">${escapeHtml(receipt.created_by_username || 'Unknown')}</span></td>
+            <td class="no-print">
+              <button class="btn btn-sm btn-info me-1" onclick="viewReceipt(${receipt.id})" title="View"><i class="bi bi-eye"></i></button>
+              <button class="btn btn-sm btn-primary me-1" onclick="viewAndPrintReceipt(${receipt.id})" title="Print"><i class="bi bi-printer"></i></button>
+              ${isAdmin ? `<button class="btn btn-sm btn-danger" onclick="deleteReceipt(${receipt.id},'${receipt.invoice_number}')" title="Delete"><i class="bi bi-trash"></i></button>` : ''}
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      // Update pagination controls
+      const paginationEl = document.getElementById('receipt-history-pagination');
+      if (paginationEl) {
+        const infoEl  = document.getElementById('rh-page-info');
+        const prevBtn = document.getElementById('rh-prev-btn');
+        const nextBtn = document.getElementById('rh-next-btn');
+        if (infoEl)  infoEl.textContent  = `Page ${_receiptPage} of ${pages} (${total} receipts)`;
+        if (prevBtn) prevBtn.disabled    = _receiptPage <= 1;
+        if (nextBtn) nextBtn.disabled    = _receiptPage >= pages;
+        paginationEl.style.display = total > _receiptPageSize ? '' : 'none';
       }
     }
 
@@ -8555,6 +8570,14 @@
         this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
       });
 
+      document.getElementById('toggle-user-password')?.addEventListener('click', function() {
+        const input = document.getElementById('user-password');
+        const icon  = this.querySelector('i');
+        const show  = input.type === 'password';
+        input.type  = show ? 'text' : 'password';
+        icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+      });
+
       document.getElementById('sidebar-toggle')?.addEventListener('click', function() {
         const sidebar = document.getElementById('app-sidebar');
         const open = sidebar.classList.toggle('sidebar-open');
@@ -10113,8 +10136,11 @@
               </td>
               <td>
                 ${s.status !== 'paid' ? `
-                  <button class="btn btn-sm btn-success" onclick="openPaymentModal(${s.id}, '${s.invoice_number || 'N/A'}', ${s.balance})">
+                  <button class="btn btn-sm btn-success me-1" onclick="openPaymentModal(${s.id}, '${s.invoice_number || 'N/A'}', ${s.balance})">
                     <i class="bi bi-cash-coin"></i> Pay
+                  </button>
+                  <button class="btn btn-sm btn-outline-secondary" onclick="writeOffDebt(${s.id}, '${s.invoice_number || 'N/A'}', ${s.balance})" title="Write off — mark as uncollectable">
+                    <i class="bi bi-x-circle"></i> Write Off
                   </button>` : '<span class="text-success"><i class="bi bi-check-circle"></i> Settled</span>'}
               </td>
             </tr>
@@ -10123,6 +10149,27 @@
 
         new bootstrap.Modal(document.getElementById('customerDetailModal')).show();
       } catch (e) { alert('Failed to load customer: ' + e.message); }
+    }
+
+    // -- Write Off Debt --------------------------------------------
+    async function writeOffDebt(creditSaleId, invoiceNumber, balance) {
+      const yes = await showConfirm('Write Off Debt',
+        `Write off <strong>${formatCurrency(balance)}</strong> owed on invoice <strong>${escapeHtml(invoiceNumber)}</strong>?<br><br>
+         This marks the debt as uncollectable and clears it from the debtors list.<br>
+         The customer record and receipt history are kept.`,
+        'warning', 'Write Off', 'Cancel');
+      if (!yes) return;
+      try {
+        await apiCall(`api/customers.php?action=write_off&credit_sale_id=${creditSaleId}`, {
+          method: 'POST',
+          body: JSON.stringify({ credit_sale_id: creditSaleId })
+        });
+        bootstrap.Modal.getInstance(document.getElementById('customerDetailModal'))?.hide();
+        await loadCreditSection();
+        showToast('Debt Written Off', `Invoice ${invoiceNumber} marked as uncollectable.`, 'info');
+      } catch (e) {
+        await showAlert('Error', 'Failed to write off debt: ' + (e.message || 'Unknown error'), 'danger');
+      }
     }
 
     // -- Record Payment --------------------------------------------

@@ -153,6 +153,20 @@ try {
     if ($method === 'POST') {
         $data = json_input();
 
+        // Write off a bad debt — marks it as paid with zero actual payment
+        if ($action === 'write_off') {
+            $csid = (int)($data['credit_sale_id'] ?? 0);
+            if ($csid <= 0) {
+                http_response_code(400);
+                echo json_encode(['error' => 'credit_sale_id required']);
+                exit;
+            }
+            $pdo->prepare('UPDATE credit_sales SET status = "paid", balance = 0, amount_paid = amount_owed WHERE id = ?')
+                ->execute([$csid]);
+            echo json_encode(['success' => true, 'written_off' => true]);
+            exit;
+        }
+
         // Record a payment against a credit sale
         if ($action === 'pay') {
             $csid = (int)($data['credit_sale_id'] ?? 0);

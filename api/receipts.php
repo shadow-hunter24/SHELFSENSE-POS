@@ -408,7 +408,7 @@ try {
             $baseQuery .= ' WHERE ' . implode(' AND ', $conditions);
         }
         
-        $baseQuery .= ' GROUP BY r.id ORDER BY r.id DESC LIMIT 100';
+        $baseQuery .= ' GROUP BY r.id ORDER BY r.id DESC LIMIT 500';
         
         $stmt = $pdo->prepare($baseQuery);
         $stmt->execute($params);
