@@ -1,6 +1,6 @@
 {
   "name": "cf-trading-ent-pos",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "C F Trading ENT POS - Retail management system for stock, sales, and expiry tracking.",
   "main": "main.js",
   "private": true,
