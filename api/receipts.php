@@ -436,57 +436,58 @@ try {
         try {
             $pdo->beginTransaction();
 
-            // ── 1. Find and delete any linked credit sale + payments ──────────
-            // The credit_sale links to this receipt via receipt_id.
-            // credit_payments cascade-delete when the credit_sale is deleted.
+            // ── Get the receipt details before deleting ──────────────────────
+            $receiptStmt = $pdo->prepare('SELECT invoice_number, customer_name FROM receipts WHERE id = ?');
+            $receiptStmt->execute([$receiptId]);
+            $receiptRow = $receiptStmt->fetch();
+            $invoiceNumber = $receiptRow['invoice_number'] ?? null;
+            $customerName  = trim((string)($receiptRow['customer_name'] ?? ''));
+
+            // ── 1. Find and delete any linked credit sale(s) ─────────────────
+            // Match by receipt_id first (direct link), then fall back to
+            // invoice_number (in case receipt_id was not stored on the credit sale).
             $csStmt = $pdo->prepare('SELECT id, customer_id FROM credit_sales WHERE receipt_id = ?');
             $csStmt->execute([$receiptId]);
             $creditSale = $csStmt->fetch();
 
+            if (!$creditSale && $invoiceNumber) {
+                // Fallback: match by invoice number
+                $csStmt2 = $pdo->prepare('SELECT id, customer_id FROM credit_sales WHERE invoice_number = ?');
+                $csStmt2->execute([$invoiceNumber]);
+                $creditSale = $csStmt2->fetch();
+            }
+
             if ($creditSale) {
-                // Delete the credit sale (payments cascade automatically)
+                // Delete the credit sale — payments cascade automatically via FK
                 $pdo->prepare('DELETE FROM credit_sales WHERE id = ?')->execute([$creditSale['id']]);
             }
 
-            // ── 2. Get receipt items to restore stock before deleting ───────
+            // ── 2. Restore stock for each item ───────────────────────────────
             $items = $pdo->prepare('SELECT product_id, quantity_in_base_unit, quantity FROM receipt_items WHERE receipt_id = ?');
             $items->execute([$receiptId]);
             $receiptItems = $items->fetchAll();
 
-            // Restore stock for each item and record a movement
             foreach ($receiptItems as $item) {
                 $pid = (int)$item['product_id'];
                 $qty = (float)($item['quantity_in_base_unit'] ?? $item['quantity']);
                 if ($pid <= 0 || $qty <= 0) continue;
 
-                // Get current stock before restore
                 $beforeStmt = $pdo->prepare('SELECT quantity FROM stock WHERE product_id = ?');
                 $beforeStmt->execute([$pid]);
                 $qtyBefore = (int)($beforeStmt->fetchColumn() ?? 0);
-                $qtyAfter = $qtyBefore + $qty;
+                $qtyAfter  = $qtyBefore + $qty;
 
-                // Restore stock quantity
                 $pdo->prepare('UPDATE stock SET quantity = quantity + ? WHERE product_id = ?')->execute([$qty, $pid]);
 
-                // Record the restock as a movement (keeps audit trail intact)
                 $pdo->prepare('INSERT INTO stock_movements (product_id, movement_type, quantity, quantity_before, quantity_after, reference_type, reference_id, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                    ->execute([
-                        $pid,
-                        'addition',
-                        $qty,
-                        $qtyBefore,
-                        $qtyAfter,
-                        'receipt_delete',
-                        $receiptId,
-                        'Stock restored from deleted receipt',
-                        $_SESSION['user_id']
-                    ]);
+                    ->execute([$pid, 'addition', $qty, $qtyBefore, $qtyAfter, 'receipt_delete', $receiptId,
+                                'Stock restored from deleted receipt', $_SESSION['user_id']]);
             }
 
             // ── 3. Delete stock movements linked to this receipt ─────────────
             $pdo->prepare('DELETE FROM stock_movements WHERE reference_type = "receipt" AND reference_id = ?')->execute([$receiptId]);
 
-            // ── 4. Delete receipt items and the receipt ──────────────────────
+            // ── 4. Delete receipt items and the receipt itself ───────────────
             $pdo->prepare('DELETE FROM receipt_items WHERE receipt_id = ?')->execute([$receiptId]);
             $stmt = $pdo->prepare('DELETE FROM receipts WHERE id = ?');
             $stmt->execute([$receiptId]);
@@ -498,33 +499,34 @@ try {
                 exit;
             }
 
-            // ── 5. Clean up orphaned customers ──────────────────────────────
-            // If the customer from the deleted receipt has no other receipts
-            // and no other credit sales, remove them to keep the database clean.
-            if ($creditSale && $creditSale['customer_id']) {
-                $custId = (int)$creditSale['customer_id'];
-                $otherReceipts = $pdo->prepare('SELECT COUNT(*) FROM receipts WHERE customer_name = (SELECT name FROM customers WHERE id = ?)');
-                // Simpler: check if customer has any remaining credit sales or is referenced
-                $checkStmt = $pdo->prepare('
-                    SELECT
-                      (SELECT COUNT(*) FROM credit_sales WHERE customer_id = ?) AS remaining_debts,
-                      (SELECT COUNT(*) FROM customers WHERE id = ?) AS exists_flag
-                ');
-                $checkStmt->execute([$custId, $custId]);
-                $check = $checkStmt->fetch();
-                if ($check && (int)$check['exists_flag'] > 0 && (int)$check['remaining_debts'] === 0) {
-                    // Customer has no outstanding debts — check if they appear in any other receipt
-                    // by matching on customer name (receipts store name, not customer_id)
-                    $custNameStmt = $pdo->prepare('SELECT name FROM customers WHERE id = ?');
-                    $custNameStmt->execute([$custId]);
-                    $custName = $custNameStmt->fetchColumn();
-                    if ($custName) {
-                        $refCount = $pdo->prepare('SELECT COUNT(*) FROM receipts WHERE customer_name = ?');
-                        $refCount->execute([$custName]);
-                        if ((int)$refCount->fetchColumn() === 0) {
-                            // No remaining references — safe to delete
-                            $pdo->prepare('DELETE FROM customers WHERE id = ?')->execute([$custId]);
-                        }
+            // ── 5. Clean up the customer if they have no remaining history ───
+            // The customer may have been auto-created for any payment method,
+            // so we always check — not just for credit sales.
+            // We use customer_name from the receipt because receipts store it
+            // as a plain string (there's no receipt.customer_id FK).
+            $deletedCustomerId = $creditSale['customer_id'] ?? null;
+
+            if ($customerName && $customerName !== '' && $customerName !== 'Walk-in Customer') {
+                // Find the customer record matching this name
+                if (!$deletedCustomerId) {
+                    $findCust = $pdo->prepare('SELECT id FROM customers WHERE LOWER(name) = LOWER(?)');
+                    $findCust->execute([$customerName]);
+                    $deletedCustomerId = $findCust->fetchColumn() ?: null;
+                }
+
+                if ($deletedCustomerId) {
+                    // Only delete if no remaining receipts AND no remaining credit sales
+                    $remainingReceipts = $pdo->prepare('SELECT COUNT(*) FROM receipts WHERE customer_name = ?');
+                    $remainingReceipts->execute([$customerName]);
+                    $receiptCount = (int)$remainingReceipts->fetchColumn();
+
+                    $remainingDebts = $pdo->prepare('SELECT COUNT(*) FROM credit_sales WHERE customer_id = ? AND status != "paid"');
+                    $remainingDebts->execute([$deletedCustomerId]);
+                    $debtCount = (int)$remainingDebts->fetchColumn();
+
+                    if ($receiptCount === 0 && $debtCount === 0) {
+                        // Safe to remove — no history left
+                        $pdo->prepare('DELETE FROM customers WHERE id = ?')->execute([$deletedCustomerId]);
                     }
                 }
             }
