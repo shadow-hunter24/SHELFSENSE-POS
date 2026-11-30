@@ -4695,79 +4695,129 @@
       }
     }
 
-    // Show expiry notification popup
+    // Session-level guard: only show once per page session even if called multiple times
+    let _expiryNotificationShownThisSession = false;
+
     async function showExpiryNotification() {
       try {
-        // Fetch both expiring soon and expired separately
         const [expiringData, expiredData] = await Promise.all([
           apiCall('api/batches.php?status=expiring').catch(()=>({items:[]})),
           apiCall('api/batches.php?status=expired').catch(()=>({items:[]}))
         ]);
-        
-        const expiringSoonItems = expiringData.items || [];
-        const expiredItems = expiredData.items || [];
-        const criticalItems = [...expiredItems, ...expiringSoonItems];
-        
-        console.log('Raw API response - expiring soon:', expiringSoonItems.length, 'expired:', expiredItems.length);
-        console.log('Total critical items:', criticalItems.length);
-        
-        // Update badge on sidebar
+
+        const criticalItems = [...(expiredData.items||[]), ...(expiringData.items||[])];
+
+        // Always update the sidebar badge
         const badge = document.getElementById('expiry-badge');
-        if (criticalItems.length > 0) {
-          badge.textContent = criticalItems.length;
-          badge.style.display = 'inline-block';
-        } else {
-          badge.style.display = 'none';
+        if (badge) {
+          badge.textContent   = criticalItems.length;
+          badge.style.display = criticalItems.length > 0 ? 'inline-block' : 'none';
         }
-        
-        if (criticalItems.length === 0) {
-          console.log('No critical items found, skipping notification');
-          return;
-        }
-        
-        // Check if notification was already dismissed today
-        const today = new Date().toDateString();
+
+        if (criticalItems.length === 0) return;
+
+        // Filter out individually acknowledged batches
+        const dismissedIds  = JSON.parse(localStorage.getItem('dismissedExpiryBatches') || '[]');
+        const newItems      = criticalItems.filter(item => !dismissedIds.includes(item.batch_id));
+        if (newItems.length === 0) return;
+
+        // Skip if dismissed for today
+        const today        = new Date().toDateString();
         const lastDismissed = localStorage.getItem('expiryNotificationDismissed');
-        const dismissedBatches = JSON.parse(localStorage.getItem('dismissedExpiryBatches') || '[]');
-        
-        console.log('Last dismissed:', lastDismissed, 'Today:', today);
-        
-        const newCriticalItems = criticalItems.filter(item => !dismissedBatches.includes(item.batch_id));
-        
-        console.log('New critical items (not dismissed):', newCriticalItems.length);
-        
-        if (newCriticalItems.length === 0 || lastDismissed === today) {
-          console.log('Notification already dismissed today or all items acknowledged');
-          return;
-        }
-        
-        const expired = newCriticalItems.filter(item => item.status === 'expired').length;
-        const expiringSoon = newCriticalItems.filter(item => item.status === 'expiring_soon').length;
-        
-        let message = '⚡ EXPIRY ALERT!\n\n';
-        if (expired > 0) message += `� � ${expired} batch${expired > 1 ? 'es have' : ' has'} EXPIRED\n`;
-        if (expiringSoon > 0) message += `� � ${expiringSoon} batch${expiringSoon > 1 ? 'es are' : ' is'} expiring within 90 days\n`;
-        
-        message += '\nProducts:\n';
-        newCriticalItems.slice(0, 5).forEach(item => {
-          const icon = item.status === 'expired' ? '� �' : '� �';
-          message += `${icon} ${item.product_name} - ${item.days_until_expiry} days (${item.quantity} units)\n`;
+        if (lastDismissed === today) return;
+
+        // Skip if already shown this session (user chose "Keep Showing")
+        if (_expiryNotificationShownThisSession) return;
+
+        // Build the message
+        const expiredCount  = newItems.filter(i => i.status === 'expired').length;
+        const expiringCount = newItems.filter(i => i.status === 'expiring_soon').length;
+
+        let msg = '';
+        if (expiredCount  > 0) msg += `<div class="mb-1">&#x1F534; <strong>${expiredCount}</strong> batch${expiredCount  > 1 ? 'es have' : ' has'} <strong>EXPIRED</strong></div>`;
+        if (expiringCount > 0) msg += `<div class="mb-2">&#x1F7E1; <strong>${expiringCount}</strong> batch${expiringCount > 1 ? 'es are' : ' is'} expiring within 90 days</div>`;
+
+        msg += '<div class="border-top pt-2 mt-1"><small class="text-muted">Products:</small><ul class="mb-1 ps-3 small">';
+        newItems.slice(0, 5).forEach(item => {
+          const days = item.days_until_expiry <= 0
+            ? '<span class="text-danger fw-bold">EXPIRED</span>'
+            : item.days_until_expiry + ' days left';
+          msg += `<li><strong>${escapeHtml(item.product_name)}</strong> &mdash; ${days} <span class="badge bg-secondary ms-1">${item.quantity} units</span></li>`;
         });
-        
-        if (newCriticalItems.length > 5) message += `\n...and ${newCriticalItems.length - 5} more items`;
-        message += '\n\nCheck "Expiry Management" section for details.';
-        message += '\n\nClick OK to dismiss this notification for today.';
-        
-        const dismissed = await showConfirm('Expiry Alert', message.replace(/\n/g, '<br>'), 'warning', 'Dismiss for Today', 'Keep Showing');
-        if (dismissed) {
+        if (newItems.length > 5) msg += `<li class="text-muted">&hellip;and ${newItems.length - 5} more</li>`;
+        msg += '</ul></div><div class="mt-2 text-muted small">Go to <strong>Expiry Management</strong> to handle expired stock.</div>';
+
+        const choice = await showExpiryConfirm(msg);
+        // Mark as shown this session so it doesn't re-fire
+        _expiryNotificationShownThisSession = true;
+
+        if (choice === 'dismiss') {
+          // Don't show again until tomorrow
           localStorage.setItem('expiryNotificationDismissed', today);
+        } else if (choice === 'goto') {
+          // Dismiss for today AND navigate to Expiry Management
+          localStorage.setItem('expiryNotificationDismissed', today);
+          showSection('expiry');
         }
-        
+        // 'keep' => session flag already set above, popup won't refire this session
+
       } catch (error) {
         console.error('Failed to check expiry notifications:', error);
       }
     }
-    
+
+    // Three-button dialog for the expiry alert
+    function showExpiryConfirm(message) {
+      return new Promise((resolve) => {
+        const headerEl   = document.getElementById('appDialogModalHeader');
+        const titleEl    = document.getElementById('appDialogModalTitle');
+        const bodyEl     = document.getElementById('appDialogModalBody');
+        const confirmBtn = document.getElementById('appDialogConfirmBtn');
+        const cancelBtn  = document.getElementById('appDialogCancelBtn');
+        const footerEl   = document.getElementById('appDialogModalFooter');
+
+        titleEl.textContent = 'Expiry Alert';
+        bodyEl.innerHTML    = '<div class="d-flex gap-2 align-items-start"><i class="bi bi-exclamation-circle-fill fs-4 flex-shrink-0 text-warning"></i><div>' + message + '</div></div>';
+        headerEl.className  = 'modal-header bg-warning bg-opacity-10';
+
+        // Inject a third "Go to Expiry Management" button
+        const gotoBtn = document.createElement('button');
+        gotoBtn.type        = 'button';
+        gotoBtn.className   = 'btn btn-warning';
+        gotoBtn.innerHTML   = '<i class="bi bi-calendar-x"></i> Go to Expiry Management';
+        footerEl.insertBefore(gotoBtn, confirmBtn);
+
+        confirmBtn.textContent  = 'Dismiss for Today';
+        confirmBtn.className    = 'btn btn-primary';
+        cancelBtn.textContent   = 'Keep Showing';
+        cancelBtn.style.display = '';
+
+        const modalEl = document.getElementById('appDialogModal');
+        const modal   = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+        const cleanup = () => {
+          confirmBtn.removeEventListener('click', onConfirm);
+          cancelBtn.removeEventListener('click',  onCancel);
+          gotoBtn.removeEventListener('click',    onGoto);
+          if (gotoBtn.parentNode) gotoBtn.remove();
+          confirmBtn.className    = 'btn btn-primary';
+          cancelBtn.style.display = '';
+          headerEl.className      = 'modal-header';
+        };
+
+        const onConfirm = () => { cleanup(); modal.hide(); resolve('dismiss'); };
+        const onCancel  = () => { cleanup(); modal.hide(); resolve('keep'); };
+        const onGoto    = () => { cleanup(); modal.hide(); resolve('goto'); };
+
+        confirmBtn.addEventListener('click', onConfirm, { once: true });
+        cancelBtn.addEventListener('click',  onCancel,  { once: true });
+        gotoBtn.addEventListener('click',    onGoto,    { once: true });
+        modalEl.addEventListener('hidden.bs.modal', () => { cleanup(); resolve('keep'); }, { once: true });
+
+        modal.show();
+      });
+    }
+
     // Clear notification dismissal (called when viewing expiry management)
     function clearExpiryNotificationDismissal() {
       localStorage.removeItem('expiryNotificationDismissed');
