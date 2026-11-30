@@ -1666,22 +1666,19 @@
                         </div>
                       </div>
 
-                      <!-- Company Info (Static) -->
+                      <!-- Company Info — populated by JS after settings load -->
                       <div class="card mb-4" style="background-color: #f8f9fa;">
                         <div class="card-body">
                           <h6 class="card-title mb-3">
                             <i class="bi bi-building"></i> Company Information
                           </h6>
                           <div class="row">
-                            <div class="col-12">
-                              <strong>Company:</strong> ${COMPANY_INFO.name}<br>
-                              <strong>Services:</strong> ${COMPANY_INFO.subtitle}<br>
-                              <strong>Location:</strong> ${COMPANY_INFO.location}<br>
-                              <strong>Phone:</strong> ${COMPANY_INFO.phone}
+                            <div class="col-12" id="receipt-company-info">
+                              <span class="text-muted small"><i class="bi bi-hourglass-split"></i> Loading…</span>
                             </div>
                           </div>
                           <small class="text-muted">
-                            <i class="bi bi-info-circle"></i> 
+                            <i class="bi bi-info-circle"></i>
                             Company information is automatically included in receipts
                           </small>
                         </div>
@@ -6105,6 +6102,16 @@
         
         // Auto-generate invoice number
         document.querySelector('input[name="invoice_number"]').value = generateInvoiceNumber();
+
+        // Populate the company info card with actual values from COMPANY_INFO
+        const companyInfoEl = document.getElementById('receipt-company-info');
+        if (companyInfoEl) {
+          companyInfoEl.innerHTML =
+            `<strong>Company:</strong> ${escapeHtml(COMPANY_INFO.name || '—')}<br>
+             <strong>Services:</strong> ${escapeHtml(COMPANY_INFO.subtitle || '—')}<br>
+             <strong>Location:</strong> ${escapeHtml(COMPANY_INFO.location || '—')}<br>
+             <strong>Phone:</strong> ${escapeHtml(COMPANY_INFO.phone || '—')}`;
+        }
         
         await loadReceiptCustomers();
         initializeCustomerSearch();
