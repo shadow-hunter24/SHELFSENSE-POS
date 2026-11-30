@@ -4327,12 +4327,12 @@
         }
         
         container.innerHTML = allCritical.map(item => `
-          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-            <div>
-              <strong>${item.product_name}</strong><br>
-              <small class="text-muted">Batch: ${item.batch_number}</small>
+          <div class="d-flex justify-content-between align-items-center gap-2 py-2 border-bottom">
+            <div style="min-width:0;">
+              <strong class="d-block text-truncate">${escapeHtml(item.product_name)}</strong>
+              <small class="text-muted">Batch: ${escapeHtml(item.batch_number)}</small>
             </div>
-            <div class="text-end">
+            <div class="text-end flex-shrink-0">
               <span class="badge bg-${getExpiryBadgeColor(item.status)}">
                 ${item.status === 'expired' ? 'EXPIRED' : item.days_until_expiry + ' days'}
               </span><br>
@@ -4655,12 +4655,12 @@
         const lowStockHtml = lowStockData.items
           .filter(item => item.quantity > 0 && item.quantity <= (parseInt(item.reorder_point) || 10))
           .map(item => `
-            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-              <div>
-                <strong>${item.name}</strong><br>
-                <small class="text-muted">SKU: ${item.sku} &mdash; reorder at ${item.reorder_point || 10}</small>
+            <div class="d-flex justify-content-between align-items-center gap-2 py-2 border-bottom">
+              <div style="min-width:0;">
+                <strong class="d-block text-truncate">${escapeHtml(item.name)}</strong>
+                <small class="text-muted">SKU: ${escapeHtml(item.sku)} &mdash; reorder at ${item.reorder_point || 10}</small>
               </div>
-              <span class="badge bg-warning">${item.quantity} left</span>
+              <span class="badge bg-warning flex-shrink-0">${item.quantity} left</span>
             </div>
           `).join('');
         
@@ -4671,13 +4671,13 @@
         const recentActivityHtml = receiptsData.items
           .slice(0, 5)
           .map(receipt => `
-            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-              <div>
-                <strong>Receipt #${receipt.invoice_number}</strong><br>
-                <small class="text-muted">${receipt.customer_name} - ${formatCurrency(receipt.total)}</small><br>
-                <small class="text-muted">By: ${receipt.created_by_username || 'Unknown'}</small>
+            <div class="d-flex justify-content-between align-items-start gap-2 py-2 border-bottom">
+              <div style="min-width:0;">
+                <strong class="d-block text-truncate">Receipt #${escapeHtml(receipt.invoice_number)}</strong>
+                <small class="text-muted d-block text-truncate">${escapeHtml(receipt.customer_name || 'Walk-in')} &mdash; ${formatCurrency(receipt.total)}</small>
+                <small class="text-muted">By: ${escapeHtml(receipt.created_by_username || 'Unknown')}</small>
               </div>
-              <small class="text-muted">${formatDate(receipt.created_at)}</small>
+              <small class="text-muted flex-shrink-0 text-end">${formatDate(receipt.created_at)}</small>
             </div>
           `).join('');
         
@@ -4955,21 +4955,23 @@
                 <td><span class="badge bg-dark fs-6">${item.total_received || 0}</span></td>
                 <td><span class="badge bg-${badgeColor}">${badgeLabel}</span></td>
                 <td class="no-print">
-                  <button class="btn btn-sm btn-info" onclick="viewStockHistory(${item.id}, '${item.name.replace(/'/g, "\\'")}')">
-                    <i class="bi bi-clock-history"></i> History
-                  </button>
-                  ${isAdmin ?
-                    (item._hasExpiry ?
-                      `<button class="btn btn-sm btn-warning ms-1" onclick="showBatchModal(${item.id}, '${item.name.replace(/'/g, "\\'")}')" title="Add Batch with Expiry">
-                         <i class="bi bi-calendar-plus"></i> Add Batch
-                       </button>`
-                      :
-                      `<button class="btn btn-sm btn-primary ms-1" onclick="openAddStockModal(${item.id}, '${item.name.replace(/'/g, "\\'")}', ${item._qty}, ${item.initial_quantity}, ${item.total_received}, ${item.total_sold}, ${item._hasExpiry})">
-                         <i class="bi bi-plus-circle"></i> Add
-                       </button>`
-                    )
-                    : ''
-                  }
+                  <div class="d-flex gap-1 flex-nowrap">
+                    <button class="btn btn-sm btn-info" onclick="viewStockHistory(${item.id}, '${item.name.replace(/'/g, "\\'")}')">
+                      <i class="bi bi-clock-history"></i> History
+                    </button>
+                    ${isAdmin ?
+                      (item._hasExpiry ?
+                        `<button class="btn btn-sm btn-warning" onclick="showBatchModal(${item.id}, '${item.name.replace(/'/g, "\\'")}')" title="Add Batch with Expiry">
+                           <i class="bi bi-calendar-plus"></i> Add Batch
+                         </button>`
+                        :
+                        `<button class="btn btn-sm btn-primary" onclick="openAddStockModal(${item.id}, '${item.name.replace(/'/g, "\\'")}', ${item._qty}, ${item.initial_quantity}, ${item.total_received}, ${item.total_sold}, ${item._hasExpiry})">
+                           <i class="bi bi-plus-circle"></i> Add
+                         </button>`
+                      )
+                      : ''
+                    }
+                  </div>
                 </td>
               </tr>
             `;
