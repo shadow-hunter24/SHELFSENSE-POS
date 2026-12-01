@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>C F Trading ENT — Cashier POS</title>
+  <link rel="icon" type="image/x-icon" href="assets/cf-trading-ent.ico">
+  <link href="assets/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/css/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+    body{background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif;margin:0;padding:0;padding-bottom:72px;min-height:100vh;}
+
+    /* ── Login ─────────────────────────────────────────────────── */
+    .login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;}
+    .login-card{background:#1e293b;border-radius:16px;padding:32px 24px;width:100%;max-width:360px;text-align:center;}
+    .login-card h2{font-size:22px;font-weight:700;margin-bottom:4px;}
+    .login-card p{color:#94a3b8;font-size:13px;margin-bottom:24px;}
+    .inp{background:#0f172a;border:1.5px solid #334155;color:#f1f5f9;border-radius:10px;padding:12px 14px;width:100%;font-size:15px;outline:none;margin-bottom:10px;}
+    .inp:focus{border-color:#3b82f6;}
+    .btn-primary-dark{background:#3b82f6;border:none;color:#fff;border-radius:10px;padding:13px;width:100%;font-size:16px;font-weight:700;cursor:pointer;margin-top:4px;}
+    .btn-primary-dark:active{opacity:.85;}
+    .err-text{color:#ef4444;font-size:13px;min-height:18px;margin-top:6px;}
+
+    /* ── Top bar ────────────────────────────────────────────────── */
+    .top-bar{background:linear-gradient(135deg,#1e3c72,#2a5298);padding:12px 16px;position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;}
+    .top-bar h1{font-size:16px;font-weight:700;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .top-bar .user-pill{background:rgba(255,255,255,.15);border-radius:20px;padding:4px 10px;font-size:12px;white-space:nowrap;cursor:pointer;}
+
+    /* ── Bottom nav ─────────────────────────────────────────────── */
+    .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#1e293b;border-top:1px solid #334155;display:flex;z-index:200;}
+    .bottom-nav button{flex:1;background:none;border:none;color:#64748b;padding:9px 4px;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;}
+    .bottom-nav button.active{color:#3b82f6;}
+    .bottom-nav button i{font-size:22px;}
+    .bottom-nav .cart-count{position:absolute;top:6px;right:calc(50% - 18px);background:#ef4444;color:#fff;border-radius:10px;font-size:9px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center;}
+
+    /* ── Tabs ───────────────────────────────────────────────────── */
+    .tab{display:none;} .tab.active{display:block;}
+
+    /* ── Product grid ───────────────────────────────────────────── */
+    .search-bar{padding:12px 12px 6px;}
+    .search-inp{background:#1e293b;border:1.5px solid #334155;color:#f1f5f9;border-radius:10px;padding:11px 14px 11px 38px;width:100%;font-size:15px;outline:none;}
+    .search-inp:focus{border-color:#3b82f6;}
+    .search-wrap{position:relative;}
+    .search-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#64748b;font-size:16px;}
+    .cat-scroll{display:flex;gap:8px;padding:0 12px 8px;overflow-x:auto;scrollbar-width:none;}
+    .cat-scroll::-webkit-scrollbar{display:none;}
+    .cat-btn{background:#1e293b;border:1.5px solid #334155;color:#94a3b8;border-radius:20px;padding:6px 14px;font-size:12px;white-space:nowrap;cursor:pointer;flex-shrink:0;}
+    .cat-btn.active{background:#3b82f6;border-color:#3b82f6;color:#fff;}
+    .product-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:0 12px 12px;}
+    @media(min-width:480px){.product-grid{grid-template-columns:repeat(3,1fr);}}
+    @media(min-width:700px){.product-grid{grid-template-columns:repeat(4,1fr);}}
+    .prod-card{background:#1e293b;border:1.5px solid #334155;border-radius:12px;padding:12px;cursor:pointer;position:relative;transition:border-color .15s,transform .1s;user-select:none;-webkit-user-select:none;}
+    .prod-card:active{transform:scale(.95);}
+    .prod-card.low{border-color:#f59e0b;}
+    .prod-card.oos{opacity:.45;cursor:not-allowed;}
+    .prod-card .pname{font-size:13px;font-weight:600;line-height:1.3;margin-bottom:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+    .prod-card .pprice{font-size:15px;font-weight:800;color:#22c55e;}
+    .prod-card .pstock{font-size:10px;color:#64748b;margin-top:2px;}
+    .prod-card .pstock.low{color:#f59e0b;}
+    .prod-card .pstock.oos{color:#ef4444;}
+    .prod-card .in-cart{position:absolute;top:6px;right:6px;background:#3b82f6;color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:2px 6px;}
+    .flash-add{animation:flashadd .35s ease-out forwards;}
+    @keyframes flashadd{0%{background:#22c55e33;}100%{background:transparent;}}
+
+    /* ── Cart ───────────────────────────────────────────────────── */
+    .cart-wrap{padding:12px;}
+    .cart-empty{text-align:center;padding:48px 24px;color:#64748b;}
+    .cart-empty i{font-size:48px;display:block;margin-bottom:12px;}
+    .cart-item{background:#1e293b;border-radius:12px;padding:12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;}
+    .cart-item .ci-name{font-size:13px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .cart-item .ci-price{font-size:12px;color:#94a3b8;margin-top:2px;}
+    .qty-ctrl{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+    .qty-btn{background:#334155;border:none;color:#f1f5f9;width:32px;height:32px;border-radius:8px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+    .qty-btn:active{background:#475569;}
+    .qty-num{font-size:15px;font-weight:700;min-width:24px;text-align:center;}
+    .del-btn{background:none;border:none;color:#ef4444;font-size:18px;cursor:pointer;padding:4px;}
+
+    /* ── Cart summary / checkout ────────────────────────────────── */
+    .cart-summary{background:#1e293b;border-radius:12px;padding:14px;margin:0 12px 12px;}
+    .sum-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;}
+    .sum-row.total{font-size:18px;font-weight:800;color:#22c55e;border-top:1px solid #334155;padding-top:8px;margin-top:4px;}
+    .pay-btns{display:flex;gap:8px;padding:0 12px 8px;flex-wrap:wrap;}
+    .pay-btn{flex:1;min-width:80px;background:#1e293b;border:1.5px solid #334155;color:#94a3b8;border-radius:10px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;text-align:center;}
+    .pay-btn.active{border-color:#3b82f6;color:#3b82f6;background:#1e3a5f;}
+    .cash-row{padding:0 12px 8px;display:none;}
+    .submit-btn{margin:0 12px 8px;width:calc(100% - 24px);background:#22c55e;border:none;color:#fff;border-radius:12px;padding:16px;font-size:18px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+    .submit-btn:active{opacity:.85;}
+    .submit-btn:disabled{background:#334155;color:#64748b;cursor:not-allowed;}
+    .customer-row{padding:0 12px 8px;}
+
+    /* ── Receipt history ────────────────────────────────────────── */
+    .history-wrap{padding:12px;}
+    .receipt-item{background:#1e293b;border-radius:12px;padding:12px;margin-bottom:8px;}
+    .ri-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+    .ri-inv{font-size:13px;font-weight:700;}
+    .ri-total{font-size:15px;font-weight:800;color:#22c55e;}
+    .ri-sub{font-size:11px;color:#64748b;}
+
+    /* ── Toast ──────────────────────────────────────────────────── */
+    .toast-wrap{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;width:calc(100% - 32px);max-width:380px;}
+    .toast-msg{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px 16px;margin-bottom:8px;font-size:14px;font-weight:600;text-align:center;animation:slidedown .25s ease;}
+    .toast-msg.success{border-color:#22c55e;color:#22c55e;}
+    .toast-msg.error{border-color:#ef4444;color:#ef4444;}
+    .toast-msg.info{border-color:#3b82f6;color:#3b82f6;}
+    @keyframes slidedown{from{opacity:0;transform:translateY(-12px);}to{opacity:1;transform:translateY(0);}}
+
+    /* ── Misc ───────────────────────────────────────────────────── */
+    .section-label{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;padding:0 12px 6px;}
+    .spinner{text-align:center;padding:48px;color:#64748b;}
+    .momo-ref{padding:0 12px 8px;display:none;}
+  </style>
+</head>
+<body>
+
+<!-- ── LOGIN ──────────────────────────────────────────────────── -->
+<div id="login-screen" class="login-screen">
+  <div class="login-card">
+    <img src="assets/cf-trading-ent-logo.jpeg" alt="Logo"
+         style="max-height:80px;border-radius:10px;margin-bottom:16px;"
+         onerror="this.style.display='none'">
+    <h2>C F Trading ENT</h2>
+    <p>Cashier Sign In</p>
+    <input type="text"     id="l-user" class="inp" placeholder="Username" autocomplete="username"
+           autocapitalize="none" autocorrect="off"
+           onkeydown="if(event.key==='Enter')document.getElementById('l-pass').focus()">
+    <div style="position:relative;">
+      <input type="password" id="l-pass" class="inp" placeholder="Password" autocomplete="current-password"
+             onkeydown="if(event.key==='Enter')doLogin()" style="padding-right:44px;">
+      <button onclick="togglePw()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%) translateY(-5px);background:none;border:none;color:#64748b;font-size:18px;">
+        <i class="bi bi-eye" id="pw-eye"></i>
+      </button>
+    </div>
+    <div class="err-text" id="l-err"></div>
+    <button class="btn-primary-dark" onclick="doLogin()">
+      <i class="bi bi-box-arrow-in-right"></i> Sign In
+    </button>
+  </div>
+</div>
+
+<!-- ── APP ────────────────────────────────────────────────────── -->
+<div id="app-screen" style="display:none;">
+
+  <!-- Top bar -->
+  <div class="top-bar">
+    <h1 id="top-title">🛒 New Sale</h1>
+    <div class="user-pill" id="user-pill" onclick="confirmLogout()">
+      <i class="bi bi-person-circle"></i> <span id="user-name">—</span>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <!-- ── TAB: SELL ─────────────────────────────────────────── -->
+  <div id="tab-sell" class="tab active">
+    <!-- Search -->
+    <div class="search-bar">
+      <div class="search-wrap">
+        <i class="bi bi-search"></i>
+        <input type="search" id="prod-search" class="search-inp" placeholder="Search product…"
+               autocomplete="off" oninput="filterProducts()">
+      </div>
+    </div>
+    <!-- Category tabs -->
+    <div class="cat-scroll" id="cat-scroll"></div>
+    <!-- Grid -->
+    <div class="product-grid" id="prod-grid">
+      <div class="spinner"><i class="bi bi-hourglass-split fs-3"></i><br>Loading…</div>
+    </div>
+  </div>
+
+  <!-- ── TAB: CART ─────────────────────────────────────────── -->
+  <div id="tab-cart" class="tab">
+    <div class="cart-wrap" id="cart-items"></div>
+
+    <div id="cart-checkout" style="display:none;">
+      <!-- Customer (optional) -->
+      <div class="customer-row">
+        <div class="section-label">Customer (optional)</div>
+        <input type="text" id="cust-name" class="inp" placeholder="Customer name" autocomplete="off"
+               style="margin-bottom:6px;">
+        <input type="tel"  id="cust-phone" class="inp" placeholder="Phone (optional)" autocomplete="tel">
+      </div>
+
+      <!-- Summary -->
+      <div class="cart-summary" id="cart-summary"></div>
+
+      <!-- Payment method -->
+      <div class="section-label" style="padding-top:4px;">Payment Method</div>
+      <div class="pay-btns">
+        <div class="pay-btn active" data-method="cash"         onclick="selectPay('cash')">💵 Cash</div>
+        <div class="pay-btn"        data-method="mobile_money" onclick="selectPay('mobile_money')">📱 MoMo</div>
+        <div class="pay-btn"        data-method="credit"       onclick="selectPay('credit')">🕒 Credit</div>
+      </div>
+
+      <!-- MoMo reference -->
+      <div class="momo-ref" id="momo-ref">
+        <input type="text" id="momo-num" class="inp" placeholder="MoMo number / reference (optional)" autocomplete="off">
+      </div>
+
+      <!-- Cash received -->
+      <div class="cash-row" id="cash-row">
+        <div class="section-label">Cash Received</div>
+        <input type="number" id="cash-recv" class="inp" placeholder="0.00" step="0.01" min="0"
+               oninput="updateChange()" inputmode="decimal">
+        <div id="change-display" style="text-align:center;font-size:14px;font-weight:700;padding:6px 0;"></div>
+      </div>
+
+      <!-- Submit -->
+      <button class="submit-btn" id="submit-btn" onclick="submitSale()">
+        <i class="bi bi-receipt"></i> Complete Sale
+      </button>
+    </div>
+  </div>
+
+  <!-- ── TAB: HISTORY ──────────────────────────────────────── -->
+  <div id="tab-history" class="tab">
+    <div class="history-wrap">
+      <div class="section-label" style="padding:0 0 8px;">My Receipts Today</div>
+      <div id="history-list"><div class="spinner"><i class="bi bi-hourglass-split fs-3"></i></div></div>
+    </div>
+  </div>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav">
+    <button id="nav-sell" class="active" onclick="switchTab('sell')">
+      <i class="bi bi-grid-3x3-gap"></i>Products
+    </button>
+    <button id="nav-cart" onclick="switchTab('cart')" style="position:relative;">
+      <i class="bi bi-cart3"></i>Cart
+      <span class="cart-count" id="cart-count" style="display:none;">0</span>
+    </button>
+    <button id="nav-history" onclick="switchTab('history')">
+      <i class="bi bi-clock-history"></i>History
+    </button>
+  </nav>
+</div><!-- /app-screen -->
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+let csrfToken   = '';
+let currentUser = null;
+let allProducts = [];
+let cart        = [];
+let activeCategory = 'all';
+let payMethod   = 'cash';
+let companyInfo = { name:'C F Trading ENT', location:'', phone:'' };
+
+// ── Helpers ────────────────────────────────────────────────────
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmt(n){ return 'GH₵' + parseFloat(n||0).toFixed(2); }
+function padStart2(n){ return String(n).padStart(2,'0'); }
+
+function toast(msg, type='info', dur=2500) {
+  const w = document.getElementById('toast-wrap');
+  const d = document.createElement('div');
+  d.className = 'toast-msg ' + type;
+  d.textContent = msg;
+  w.appendChild(d);
+  setTimeout(() => { d.style.opacity='0'; d.style.transition='opacity .3s'; setTimeout(()=>d.remove(),350); }, dur);
+}
+
+function genInvoice() {
+  const n = new Date();
+  return 'INV-' + n.getFullYear() + padStart2(n.getMonth()+1) + padStart2(n.getDate()) +
+         '-' + padStart2(n.getHours()) + padStart2(n.getMinutes()) + padStart2(n.getSeconds());
+}
+
+// ── API ────────────────────────────────────────────────────────
+async function api(url, opts) {
+  const method = (opts && opts.method) || 'GET';
+  const mutating = !['GET','HEAD','OPTIONS'].includes(method.toUpperCase());
+  const headers = Object.assign(
+    { 'Content-Type':'application/json' },
+    mutating && csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
+    (opts && opts.headers) || {}
+  );
+  const res = await fetch(url, Object.assign({ credentials:'same-origin' }, opts||{}, { headers }));
+  if (res.status === 401 || res.status === 403) {
+    currentUser = null;
+    showLogin();
+    return null;
+  }
+  return res.json();
+}
+
+// ── Auth ───────────────────────────────────────────────────────
+function togglePw() {
+  const inp = document.getElementById('l-pass');
+  const eye = document.getElementById('pw-eye');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  eye.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+}
+
+async function doLogin() {
+  const username = document.getElementById('l-user').value.trim();
+  const password = document.getElementById('l-pass').value;
+  const errEl    = document.getElementById('l-err');
+  errEl.textContent = '';
+  if (!username || !password) { errEl.textContent = 'Enter username and password'; return; }
+
+  try {
+    const res = await fetch('api/login.php', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type':'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      if (d.error === 'too_many_attempts') {
+        const mins = Math.ceil((d.retry_after||900)/60);
+        errEl.textContent = `Too many attempts. Try again in ~${mins} min.`;
+      } else {
+        errEl.textContent = d.message || d.error || 'Login failed';
+      }
+      return;
+    }
+    if (d.must_change_password) {
+      errEl.textContent = 'Password change required. Use the desktop app to update it first.';
+      await fetch('api/logout.php', { method:'POST', credentials:'same-origin' });
+      return;
+    }
+    csrfToken   = d.csrf_token || '';
+    currentUser = { username, role: d.role };
+    showApp();
+  } catch(e) { errEl.textContent = 'Connection error — make sure you are on Wi-Fi or Tailscale'; }
+}
+
+async function checkSession() {
+  try {
+    const d = await api('api/me.php');
+    if (d && d.authenticated) {
+      csrfToken   = d.csrf_token || '';
+      currentUser = { username: d.username, role: d.role };
+      showApp();
+    } else {
+      showLogin();
+    }
+  } catch(e) { showLogin(); }
+}
+
+async function confirmLogout() {
+  if (!confirm('Sign out?')) return;
+  await api('api/logout.php', { method:'POST' });
+  currentUser = null; csrfToken = ''; cart = [];
+  showLogin();
+}
+
+function showLogin() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app-screen').style.display   = 'none';
+}
+
+async function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display   = 'block';
+  document.getElementById('user-name').textContent = currentUser.username;
+  loadCompanyInfo();
+  await loadProducts();
+  switchTab('sell');
+}
+
+// ── Company info ───────────────────────────────────────────────
+async function loadCompanyInfo() {
+  try {
+    const d = await api('api/company-settings.php');
+    if (d && d.settings) {
+      companyInfo.name     = d.settings.company_name     || companyInfo.name;
+      companyInfo.location = d.settings.company_location || '';
+      companyInfo.phone    = d.settings.company_phone    || '';
+    }
+  } catch(e) {}
+}
+
+// ── Products ───────────────────────────────────────────────────
+async function loadProducts() {
+  document.getElementById('prod-grid').innerHTML =
+    '<div class="spinner"><i class="bi bi-hourglass-split fs-3"></i><br>Loading…</div>';
+  try {
+    const d = await api('api/stock.php?page_size=500');
+    allProducts = (d.items || []).filter(p => p.id > 0);
+    allProducts.sort((a,b) => {
+      if (b.quantity > 0 && a.quantity <= 0) return 1;
+      if (a.quantity > 0 && b.quantity <= 0) return -1;
+      return a.name.localeCompare(b.name);
+    });
+    buildCategories();
+    renderGrid();
+  } catch(e) {
+    document.getElementById('prod-grid').innerHTML = '<div class="spinner" style="color:#ef4444;">Failed to load products</div>';
+  }
+}
+
+function buildCategories() {
+  const freq = {};
+  allProducts.forEach(p => {
+    const w = p.name.trim().split(/\s+/)[0].toLowerCase();
+    freq[w] = (freq[w]||0) + 1;
+  });
+  const cats = Object.entries(freq).filter(([,n]) => n >= 2)
+    .sort((a,b) => b[1]-a[1]).slice(0,8).map(([w]) => w.charAt(0).toUpperCase()+w.slice(1));
+
+  const el = document.getElementById('cat-scroll');
+  el.innerHTML = `<button class="cat-btn active" data-cat="all" onclick="setCat('all')">All</button>` +
+    cats.map(c => `<button class="cat-btn" data-cat="${c.toLowerCase()}" onclick="setCat('${c.toLowerCase()}')">${c}</button>`).join('');
+}
+
+function setCat(cat) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+  document.getElementById('prod-search').value = '';
+  renderGrid();
+}
+
+function filterProducts() {
+  activeCategory = 'all';
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
+  renderGrid();
+}
+
+function renderGrid() {
+  const q   = document.getElementById('prod-search').value.toLowerCase().trim();
+  let items = activeCategory === 'all' ? allProducts
+            : allProducts.filter(p => p.name.toLowerCase().startsWith(activeCategory));
+  if (q) items = items.filter(p => p.name.toLowerCase().includes(q) || (p.sku||'').toLowerCase().includes(q));
+
+  if (items.length === 0) {
+    document.getElementById('prod-grid').innerHTML = '<div class="spinner">No products found</div>';
+    return;
+  }
+  document.getElementById('prod-grid').innerHTML = items.map(p => {
+    const qty   = parseInt(p.quantity)||0;
+    const price = parseFloat(p.unit_price)||0;
+    const oos   = qty <= 0;
+    const low   = !oos && qty <= (parseInt(p.reorder_point)||10);
+    const cls   = oos ? 'prod-card oos' : low ? 'prod-card low' : 'prod-card';
+    const sLabel= oos ? 'Out of stock' : low ? `⚠ ${qty} left` : `${qty} in stock`;
+    const sCls  = oos ? 'oos' : low ? 'low' : '';
+    const inCart = cart.find(c => c.id === p.id);
+    return `<div class="${cls}" id="pc-${p.id}" ${oos?'':'onclick="addToCart('+p.id+')"'}>
+      ${inCart ? `<span class="in-cart">${inCart.qty}</span>` : ''}
+      <div class="pname">${esc(p.name)}</div>
+      <div class="pprice">${fmt(price)}</div>
+      <div class="pstock ${sCls}">${sLabel}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Cart ───────────────────────────────────────────────────────
+function addToCart(productId) {
+  const p = allProducts.find(x => x.id === productId);
+  if (!p || parseInt(p.quantity) <= 0) return;
+
+  const existing = cart.find(c => c.id === productId);
+  if (existing) {
+    if (existing.qty >= parseInt(p.quantity)) { toast('Not enough stock', 'error'); return; }
+    existing.qty++;
+  } else {
+    cart.push({ id: productId, name: p.name, price: parseFloat(p.unit_price)||0, qty: 1, stock: parseInt(p.quantity)||0 });
+  }
+
+  // Flash the card
+  const card = document.getElementById('pc-'+productId);
+  if (card) { card.classList.add('flash-add'); setTimeout(() => card.classList.remove('flash-add'), 400); }
+
+  updateCartBadge();
+  renderGrid(); // refresh in-cart badge
+  toast(`${p.name} added`, 'success', 1200);
+}
+
+function changeQty(productId, delta) {
+  const item = cart.find(c => c.id === productId);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) cart = cart.filter(c => c.id !== productId);
+  if (item.qty > item.stock) { item.qty = item.stock; toast('Max stock reached', 'error'); }
+  updateCartBadge();
+  renderCart();
+  renderGrid();
+}
+
+function removeFromCart(productId) {
+  cart = cart.filter(c => c.id !== productId);
+  updateCartBadge();
+  renderCart();
+  renderGrid();
+}
+
+function updateCartBadge() {
+  const total = cart.reduce((s,c) => s+c.qty, 0);
+  const badge = document.getElementById('cart-count');
+  badge.textContent = total;
+  badge.style.display = total > 0 ? 'block' : 'none';
+}
+
+function renderCart() {
+  const wrap = document.getElementById('cart-items');
+  const co   = document.getElementById('cart-checkout');
+
+  if (cart.length === 0) {
+    wrap.innerHTML = `<div class="cart-empty"><i class="bi bi-cart-x"></i>Cart is empty<br><small style="font-size:12px;color:#475569;">Tap products to add them</small></div>`;
+    co.style.display = 'none';
+    return;
+  }
+
+  wrap.innerHTML = cart.map(item => `
+    <div class="cart-item">
+      <div style="flex:1;min-width:0;">
+        <div class="ci-name">${esc(item.name)}</div>
+        <div class="ci-price">${fmt(item.price)} each &nbsp;·&nbsp; <strong>${fmt(item.price * item.qty)}</strong></div>
+      </div>
+      <div class="qty-ctrl">
+        <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
+        <span class="qty-num">${item.qty}</span>
+        <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
+        <button class="del-btn" onclick="removeFromCart(${item.id})"><i class="bi bi-x-circle"></i></button>
+      </div>
+    </div>
+  `).join('');
+
+  co.style.display = 'block';
+  updateSummary();
+}
+
+function getSubtotal() { return cart.reduce((s,c) => s + c.price*c.qty, 0); }
+
+function updateSummary() {
+  const sub = getSubtotal();
+  const cashRecv = payMethod === 'cash' ? (parseFloat(document.getElementById('cash-recv').value)||0) : sub;
+  const change   = payMethod === 'cash' ? Math.max(0, cashRecv - sub) : 0;
+
+  document.getElementById('cart-summary').innerHTML = `
+    <div class="sum-row"><span>Subtotal</span><span>${fmt(sub)}</span></div>
+    <div class="sum-row total"><span>TOTAL</span><span>${fmt(sub)}</span></div>
+  `;
+
+  const submitBtn = document.getElementById('submit-btn');
+  if (payMethod === 'cash') {
+    submitBtn.disabled = cart.length === 0 || cashRecv < sub;
+    submitBtn.innerHTML = cashRecv >= sub
+      ? `<i class="bi bi-receipt"></i> Complete Sale · Change: ${fmt(change)}`
+      : `<i class="bi bi-receipt"></i> Complete Sale`;
+  } else {
+    submitBtn.disabled = cart.length === 0;
+    submitBtn.innerHTML = `<i class="bi bi-receipt"></i> Complete Sale`;
+  }
+}
+
+function updateChange() { updateSummary(); }
+
+function selectPay(method) {
+  payMethod = method;
+  document.querySelectorAll('.pay-btn').forEach(b => b.classList.toggle('active', b.dataset.method === method));
+  document.getElementById('cash-row').style.display  = method === 'cash' ? 'block' : 'none';
+  document.getElementById('momo-ref').style.display  = method === 'mobile_money' ? 'block' : 'none';
+  updateSummary();
+}
+
+// ── Submit sale ────────────────────────────────────────────────
+async function submitSale() {
+  if (cart.length === 0) return;
+
+  const sub   = getSubtotal();
+  const cashRaw  = parseFloat(document.getElementById('cash-recv').value)||0;
+  const cashRecv = payMethod === 'cash' ? cashRaw : sub;
+  const custName = document.getElementById('cust-name').value.trim() || 'Walk-in Customer';
+  const custPhone= document.getElementById('cust-phone').value.trim();
+
+  if (payMethod === 'cash' && cashRecv < sub) {
+    toast('Cash received is less than total', 'error'); return;
+  }
+  if (payMethod === 'credit' && (!custName || custName === 'Walk-in Customer')) {
+    toast('Enter customer name for credit sale', 'error');
+    document.getElementById('cust-name').focus(); return;
+  }
+
+  const submitBtn = document.getElementById('submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Processing…';
+
+  const invoice = genInvoice();
+  const items = cart.map(c => ({
+    product_id: c.id,
+    quantity:   c.qty,
+    unit_price: c.price
+  }));
+
+  const payload = {
+    invoice_number:  invoice,
+    customer_name:   custName,
+    customer_phone:  custPhone,
+    customer_address:'',
+    company_name:    companyInfo.name,
+    company_location:companyInfo.location,
+    items,
+    subtotal:        sub,
+    total:           sub,
+    discount:        0,
+    payment_method:  payMethod,
+    payment_reference: payMethod === 'mobile_money' ? (document.getElementById('momo-num').value.trim()||'') : '',
+    cash_received:   cashRecv,
+    change_given:    payMethod === 'cash' ? Math.max(0, cashRecv - sub) : 0,
+    receipt_date:    new Date().toISOString().split('T')[0]
+  };
+
+  try {
+    const result = await api('api/receipts.php', { method:'POST', body: JSON.stringify(payload) });
+    if (!result || result.error) {
+      toast(result?.error || 'Sale failed', 'error', 4000);
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="bi bi-receipt"></i> Complete Sale';
+      return;
+    }
+
+    // Success
+    toast(`✔ Sale complete! #${invoice}`, 'success', 3000);
+    cart = [];
+    document.getElementById('cust-name').value  = '';
+    document.getElementById('cust-phone').value = '';
+    document.getElementById('cash-recv').value  = '';
+    document.getElementById('momo-num').value   = '';
+    selectPay('cash');
+    updateCartBadge();
+    renderCart();
+    renderGrid();
+
+    // Reload stock quantities
+    loadProducts();
+
+    // Switch back to products for next customer
+    setTimeout(() => switchTab('sell'), 1000);
+
+  } catch(e) {
+    toast('Connection error — try again', 'error', 4000);
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '<i class="bi bi-receipt"></i> Complete Sale';
+  }
+}
+
+// ── History ────────────────────────────────────────────────────
+async function loadHistory() {
+  const el = document.getElementById('history-list');
+  el.innerHTML = '<div class="spinner"><i class="bi bi-hourglass-split fs-3"></i></div>';
+  try {
+    const d = await api('api/receipts.php');
+    const items = (d?.items || []);
+    if (items.length === 0) {
+      el.innerHTML = '<div class="spinner" style="color:#64748b;"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No receipts yet today</div>';
+      return;
+    }
+    el.innerHTML = items.map(r => `
+      <div class="receipt-item">
+        <div class="ri-top">
+          <span class="ri-inv">#${esc(r.invoice_number)}</span>
+          <span class="ri-total">${fmt(r.total)}</span>
+        </div>
+        <div class="ri-sub">${esc(r.customer_name||'Walk-in')} &nbsp;·&nbsp; ${esc(r.payment_method||'cash')} &nbsp;·&nbsp; ${formatRelative(r.created_at)}</div>
+      </div>
+    `).join('');
+  } catch(e) {
+    el.innerHTML = '<div class="spinner" style="color:#ef4444;">Failed to load history</div>';
+  }
+}
+
+function formatRelative(ts) {
+  if (!ts) return '';
+  const d = new Date(ts.replace(' ','T'));
+  const now = new Date();
+  const diff = Math.floor((now - d) / 60000);
+  if (diff < 1)  return 'Just now';
+  if (diff < 60) return diff + 'm ago';
+  const h = Math.floor(diff/60); return h + 'h ago';
+}
+
+// ── Tab switching ──────────────────────────────────────────────
+function switchTab(tab) {
+  ['sell','cart','history'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('active', t === tab);
+    document.getElementById('nav-'+t).classList.toggle('active', t === tab);
+  });
+  const titles = { sell:'🛒 New Sale', cart:'🧺 Cart', history:'🕐 My Receipts' };
+  document.getElementById('top-title').textContent = titles[tab] || '';
+  if (tab === 'cart')    renderCart();
+  if (tab === 'history') loadHistory();
+}
+
+// ── Bootstrap ──────────────────────────────────────────────────
+(async () => {
+  // Try to restore existing session
+  try {
+    const d = await api('api/me.php');
+    if (d && d.authenticated) {
+      csrfToken   = d.csrf_token || '';
+      currentUser = { username: d.username, role: d.role };
+      showApp();
+    } else {
+      showLogin();
+    }
+  } catch(e) { showLogin(); }
+})();
+</script>
+</body>
+</html>
