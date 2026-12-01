@@ -85,7 +85,6 @@
     .pstock.low{color:#f59e0b;}
     .pstock.oos{color:#ef4444;}
     .cart-pill{position:absolute;top:6px;right:6px;background:var(--accent,#3b82f6);color:#fff;border-radius:10px;font-size:10px;font-weight:800;padding:2px 7px;line-height:16px;}
-    .packs-pill{position:absolute;top:6px;left:6px;background:#f59e0b;color:#000;border-radius:8px;font-size:9px;font-weight:800;padding:2px 6px;line-height:14px;}
     .flash-add{animation:fadd .32s ease-out forwards;}
     @keyframes fadd{0%{background:rgba(34,197,94,.22);}100%{background:transparent;}}
 
@@ -553,7 +552,6 @@ function renderGrid() {
     const pillQty = inCart.reduce((s,c) => s + c.qty, 0);
     return `<div class="${cls}" id="pc-${p.id}"
               ${oos ? '' : `onclick="addToCart(${p.id})" role="button" tabindex="0" aria-label="Add ${esc(p.name)}, ${fmt(price)}"`}>
-      ${multiUnit ? `<span class="packs-pill">📦 units</span>` : ''}
       ${inCart.length ? `<span class="cart-pill" aria-label="${pillQty} in cart">${pillQty}</span>` : ''}
       <div class="pname">${esc(p.name)}</div>
       <div class="pprice">${multiUnit ? 'from ' : ''}${fmt(price)}</div>
