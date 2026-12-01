@@ -1,4 +1,4 @@
-<?php
+?php
 declare(strict_types=1);
 require __DIR__ . '/../src/db.php';
 require_once __DIR__ . '/../src/auth.php';
@@ -13,7 +13,7 @@ try {
     $days   = max(1, (int)($_GET['days'] ?? 30));
     $since  = date('Y-m-d', strtotime("-{$days} days"));
 
-    // ── 1. STOCK VARIANCE REPORT ─────────────────────────────────────
+    // â”€â”€ 1. STOCK VARIANCE REPORT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Expected = initial_quantity + restock_additions - receipt_deductions
     // The initial stock addition movement is already captured in initial_quantity
     // so we only count additions that happened AFTER the first stock was set
@@ -27,12 +27,11 @@ try {
                 COALESCE(s.quantity, 0)                                                 AS actual_qty,
                 COALESCE((SELECT SUM(quantity) FROM stock_movements
                           WHERE product_id = p.id AND movement_type = "addition"
+                            AND reference_type != "receipt_delete"
                             AND id != (SELECT MIN(id) FROM stock_movements sm2
                                        WHERE sm2.product_id = p.id
-                                       AND sm2.movement_type = "addition")), 0)         AS total_restocked,
-                COALESCE((SELECT SUM(quantity) FROM stock_movements
-                          WHERE product_id = p.id AND movement_type = "deduction"
-                            AND reference_type = "receipt"), 0)                         AS sold_qty,
+                                       AND sm2.movement_type = "addition"
+                                       AND sm2.reference_type != "receipt_delete")), 0)         AS total_restocked,
                 COALESCE((SELECT SUM(quantity) FROM stock_movements
                           WHERE product_id = p.id AND movement_type = "deduction"
                             AND (reference_type = "manual" OR reference_type IS NULL)), 0) AS manual_deductions,
@@ -95,7 +94,7 @@ try {
         exit;
     }
 
-    // ── 2. SUSPICIOUS ACTIVITY ───────────────────────────────────────
+    // â”€â”€ 2. SUSPICIOUS ACTIVITY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Manual deductions, large adjustments, deleted receipts
     if ($action === 'suspicious') {
         // Manual stock deductions (not from receipts)
@@ -146,7 +145,7 @@ try {
         exit;
     }
 
-    // ── 3. DAILY LOSS SUMMARY ────────────────────────────────────────
+    // â”€â”€ 3. DAILY LOSS SUMMARY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if ($action === 'daily_loss') {
         $stmt = $pdo->prepare('
             SELECT
@@ -169,7 +168,7 @@ try {
         exit;
     }
 
-    // ── 4. NO-SALE ACTIVITY DETECTION ───────────────────────────────
+    // â”€â”€ 4. NO-SALE ACTIVITY DETECTION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Find hours today (and recent days) where no receipts were recorded
     if ($action === 'no_sale') {
         $thresholdHours = max(1, (int)($_GET['threshold'] ?? 2));
@@ -244,7 +243,7 @@ try {
             }
         }
 
-        // Today's last sale time — how long ago was it?
+        // Today's last sale time â€” how long ago was it?
         $lastSaleStmt = $pdo->query('SELECT MAX(created_at) as last FROM receipts WHERE DATE(created_at) = DATE("now")');
         $lastSale = $lastSaleStmt->fetchColumn();
         $hoursSinceLast = $lastSale
@@ -260,7 +259,7 @@ try {
         exit;
     }
 
-    // ── 5. DAILY SALES CHECK ─────────────────────────────────────────
+    // â”€â”€ 5. DAILY SALES CHECK â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Compare each day's sales vs 7-day rolling average
     if ($action === 'daily_check') {
         // Get last 30 days of daily sales

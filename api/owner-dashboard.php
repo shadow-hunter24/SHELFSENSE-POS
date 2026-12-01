@@ -1,4 +1,4 @@
-<?php
+?php
 declare(strict_types=1);
 require __DIR__ . '/../src/db.php';
 require_once __DIR__ . '/../src/auth.php';
@@ -14,7 +14,7 @@ $action = $_GET['action'] ?? 'dashboard';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {
-    // ── LIVE RECEIPT FEED ─────────────────────────────────────────
+    // â”€â”€ LIVE RECEIPT FEED â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if ($action === 'live_receipts') {
         $limit = min(100, max(1, (int)($_GET['limit'] ?? 20)));
         $since = $_GET['since'] ?? null;
@@ -37,7 +37,7 @@ try {
         exit;
     }
 
-    // ── DAILY P&L ─────────────────────────────────────────────────
+    // â”€â”€ DAILY P&L â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if ($action === 'pnl') {
         $date = $_GET['date'] ?? date('Y-m-d');
         $stmt = $pdo->prepare('
@@ -79,7 +79,7 @@ try {
         exit;
     }
 
-    // ── PRICE CONTROL ─────────────────────────────────────────────
+    // â”€â”€ PRICE CONTROL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if ($action === 'products') {
         $q = $_GET['q'] ?? '';
         $stmt = $pdo->prepare('
@@ -109,7 +109,7 @@ try {
         exit;
     }
 
-    // ── CASHIER CONTROL ───────────────────────────────────────────
+    // â”€â”€ CASHIER CONTROL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if ($action === 'staff') {
         $stmt = $pdo->query('SELECT id, username, role, COALESCE(status,"active") as status, created_at FROM users ORDER BY role DESC, username ASC');
         echo json_encode(['items' => $stmt->fetchAll()]);
@@ -132,23 +132,23 @@ try {
         exit;
     }
 
-    // ── ALERTS TAB ────────────────────────────────────────────────
+    // â”€â”€ ALERTS TAB â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if ($action === 'alerts') {
         $today = date('Y-m-d');
         $alerts = [];
 
-        // 1. Large sale alerts (receipts over GH₵500 today)
+        // 1. Large sale alerts (receipts over GHâ‚µ500 today)
         $stmt = $pdo->prepare('SELECT invoice_number, customer_name, total, created_by_username, created_at FROM receipts WHERE DATE(created_at) = ? AND total >= 500 ORDER BY total DESC');
         $stmt->execute([$today]);
         foreach ($stmt->fetchAll() as $r) {
-            $alerts[] = ['type'=>'large_sale','severity'=>'warning','title'=>'Large Sale: '.$r['invoice_number'],'detail'=>$r['customer_name'].' — GH₵'.number_format($r['total'],2).' by '.$r['created_by_username'],'time'=>$r['created_at']];
+            $alerts[] = ['type'=>'large_sale','severity'=>'warning','title'=>'Large Sale: '.$r['invoice_number'],'detail'=>$r['customer_name'].' â€” GHâ‚µ'.number_format($r['total'],2).' by '.$r['created_by_username'],'time'=>$r['created_at']];
         }
 
         // 2. New credit sales today
         $stmt = $pdo->prepare('SELECT cs.invoice_number, c.name as customer, cs.amount_owed, cs.sale_date FROM credit_sales cs LEFT JOIN customers c ON c.id = cs.customer_id WHERE DATE(cs.sale_date) = ? ORDER BY cs.sale_date DESC');
         $stmt->execute([$today]);
         foreach ($stmt->fetchAll() as $r) {
-            $alerts[] = ['type'=>'credit_sale','severity'=>'danger','title'=>'Credit Sale: '.$r['invoice_number'],'detail'=>($r['customer']??'Unknown').' owes GH₵'.number_format($r['amount_owed'],2),'time'=>$r['sale_date']];
+            $alerts[] = ['type'=>'credit_sale','severity'=>'danger','title'=>'Credit Sale: '.$r['invoice_number'],'detail'=>($r['customer']??'Unknown').' owes GHâ‚µ'.number_format($r['amount_owed'],2),'time'=>$r['sale_date']];
         }
 
         // 2b. Debt payments received today
@@ -156,7 +156,7 @@ try {
         $stmt->execute([$today]);
         foreach ($stmt->fetchAll() as $r) {
             $fullyPaid = $r['status'] === 'paid';
-            $alerts[] = ['type'=>'debt_paid','severity'=>'info','title'=>($fullyPaid ? '✅ Debt Fully Settled: ' : '💵 Partial Payment: ').$r['invoice_number'],'detail'=>($r['customer']??'Unknown').' paid GH₵'.number_format($r['amount'],2).' via '.$r['payment_method'].($fullyPaid?' — FULLY PAID':' — partial'),'time'=>$r['paid_at']];
+            $alerts[] = ['type'=>'debt_paid','severity'=>'info','title'=>($fullyPaid ? 'âœ… Debt Fully Settled: ' : 'ðŸ’µ Partial Payment: ').$r['invoice_number'],'detail'=>($r['customer']??'Unknown').' paid GHâ‚µ'.number_format($r['amount'],2).' via '.$r['payment_method'].($fullyPaid?' â€” FULLY PAID':' â€” partial'),'time'=>$r['paid_at']];
         }
 
         // 3. No-sale gap (2+ hours with no receipts today)
@@ -169,9 +169,9 @@ try {
                 $alerts[] = ['type'=>'no_sale_gap','severity'=>'danger','title'=>round($gap,1).'h gap with no sales','detail'=>'From '.date('H:i',strtotime($times[$i-1])).' to '.date('H:i',strtotime($times[$i])),'time'=>$times[$i-1]];
             }
         }
-        // Check last sale to now — use SQLite's own clock so both sides are
+        // Check last sale to now â€” use SQLite's own clock so both sides are
         // in the same timezone (avoids UTC vs local time false positives).
-        // Only flag during business hours (6am–10pm local SQLite time).
+        // Only flag during business hours (6amâ€“10pm local SQLite time).
         $currentHour = (int)date('G');
         $duringBusinessHours = ($currentHour >= 6 && $currentHour < 22);
         if (!empty($times) && $duringBusinessHours) {
@@ -199,7 +199,7 @@ try {
         $stmt = $pdo->query('SELECT c.name, cs.invoice_number, cs.balance, cs.sale_date FROM credit_sales cs LEFT JOIN customers c ON c.id = cs.customer_id WHERE cs.status != "paid" AND cs.balance > 0 AND julianday("now") - julianday(cs.sale_date) >= 7 ORDER BY cs.balance DESC LIMIT 10');
         foreach ($stmt->fetchAll() as $r) {
             $days = (int)((time() - strtotime($r['sale_date'])) / 86400);
-            $alerts[] = ['type'=>'overdue_debt','severity'=>'warning','title'=>'Overdue debt: '.($r['name']??'Unknown'),'detail'=>'GH₵'.number_format($r['balance'],2).' unpaid for '.$days.' days ('.$r['invoice_number'].')','time'=>$r['sale_date']];
+            $alerts[] = ['type'=>'overdue_debt','severity'=>'warning','title'=>'Overdue debt: '.($r['name']??'Unknown'),'detail'=>'GHâ‚µ'.number_format($r['balance'],2).' unpaid for '.$days.' days ('.$r['invoice_number'].')','time'=>$r['sale_date']];
         }
 
         // Sort by severity then time
@@ -208,7 +208,7 @@ try {
         exit;
     }
 
-    // ── CASH RECONCILIATION ───────────────────────────────────────
+    // â”€â”€ CASH RECONCILIATION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if ($action === 'cash_recon') {
         $date = $_GET['date'] ?? date('Y-m-d');
         $stmt = $pdo->prepare('
@@ -225,7 +225,7 @@ try {
         exit;
     }
 
-    // ── CREDIT LIMITS ─────────────────────────────────────────────
+    // â”€â”€ CREDIT LIMITS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if ($action === 'customers') {
         $stmt = $pdo->query('SELECT c.id, c.name, c.phone, c.credit_limit, COALESCE(SUM(CASE WHEN cs.status!="paid" THEN cs.balance ELSE 0 END),0) as total_debt FROM customers c LEFT JOIN credit_sales cs ON cs.customer_id = c.id GROUP BY c.id ORDER BY total_debt DESC LIMIT 50');
         echo json_encode(['items' => $stmt->fetchAll()]);
@@ -242,7 +242,7 @@ try {
         exit;
     }
 
-    // ── DELETE SUSPICIOUS RECEIPT ─────────────────────────────────
+    // â”€â”€ DELETE SUSPICIOUS RECEIPT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if ($action === 'delete_receipt' && $method === 'POST') {
         $data = json_decode(file_get_contents('php://input'), true) ?? [];
         $rid  = (int)($data['receipt_id'] ?? 0);
@@ -268,7 +268,7 @@ try {
             $pdo->prepare('UPDATE stock SET quantity = quantity + ? WHERE product_id = ?')->execute([$qty, $pid]);
 
             $pdo->prepare('INSERT INTO stock_movements (product_id, movement_type, quantity, quantity_before, quantity_after, reference_type, reference_id, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                ->execute([$pid, 'addition', $qty, $qtyBefore, $qtyBefore + $qty, 'receipt_delete', $rid, 'Stock restored from deleted receipt', $_SESSION['user_id']]);
+                ->execute([$pid, 'receipt_delete_restore', $qty, $qtyBefore, $qtyBefore + $qty, 'receipt_delete', $rid, 'Stock restored from deleted receipt', $_SESSION['user_id']]);
         }
 
         // 3. Delete stock movements linked to this receipt
@@ -283,7 +283,7 @@ try {
         exit;
     }
 
-    // ── STAFF ACTIVITY LOG ────────────────────────────────────────
+    // â”€â”€ STAFF ACTIVITY LOG â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     if ($action === 'staff_activity') {
         $date = $_GET['date'] ?? date('Y-m-d');
         // Sales activity per staff

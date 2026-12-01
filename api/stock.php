@@ -1,4 +1,4 @@
-<?php
+?php
 declare(strict_types=1);
 require __DIR__ . '/../src/db.php';
 require_once __DIR__ . '/../src/auth.php';
@@ -42,7 +42,7 @@ try {
             $params[':search'] = '%' . $search . '%';
         }
 
-        // Server-side status filter — use subquery so it works in both count and main query
+        // Server-side status filter â€” use subquery so it works in both count and main query
         $statusFilter = $_GET['status'] ?? 'all';
         if ($statusFilter === 'out-of-stock') {
             $whereClause .= ' AND COALESCE((SELECT quantity FROM stock WHERE product_id = p.id), 0) = 0';
@@ -61,7 +61,7 @@ try {
             $whereClause .= ' AND p.has_expiry = 0';
         }
         
-        // Count query — only needs products table since filters use subqueries
+        // Count query â€” only needs products table since filters use subqueries
         $countQuery = "SELECT COUNT(*) FROM products p $whereClause";
         $countStmt = $pdo->prepare($countQuery);
         foreach ($params as $key => $value) {
@@ -83,7 +83,7 @@ try {
                 COALESCE(s.initial_quantity, 0) as initial_quantity,
                 COALESCE(
                     (SELECT SUM(quantity) FROM stock_movements 
-                     WHERE product_id = p.id AND movement_type = 'addition'), 0
+                     WHERE product_id = p.id AND movement_type = 'addition' AND reference_type != 'receipt_delete'), 0
                 ) as total_received,
                 COALESCE(
                     (SELECT SUM(quantity) FROM stock_movements 

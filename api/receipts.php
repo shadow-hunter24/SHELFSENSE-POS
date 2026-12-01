@@ -1,4 +1,4 @@
-<?php
+?php
 declare(strict_types=1);
 require __DIR__ . '/../src/db.php';
 require_once __DIR__ . '/../src/auth.php';
@@ -25,7 +25,7 @@ try {
         $company_location = trim((string)($data['company_location'] ?? ''));
         $items = $data['items'] ?? [];
 
-        // Receipt date — admins may backdate, everyone is blocked from future dates
+        // Receipt date â€” admins may backdate, everyone is blocked from future dates
         $submittedDate = trim((string)($data['receipt_date'] ?? ''));
         $today = date('Y-m-d');
         $userRole = $_SESSION['role'] ?? 'user';
@@ -159,7 +159,7 @@ try {
             $cash_received = isset($data['cash_received']) ? (float)$data['cash_received'] : $total;
             $change_given = isset($data['change_given']) ? (float)$data['change_given'] : 0;
             
-            // Build columns/values — conditionally include created_at for backdated receipts
+            // Build columns/values â€” conditionally include created_at for backdated receipts
             if ($created_at !== null) {
                 $insR = $pdo->prepare('INSERT INTO receipts (invoice_number, customer_name, customer_phone, customer_address, dealer_name, company_name, company_location, subtotal, discount, total, total_cost, total_profit, profit_margin, cash_received, change_given, payment_method, payment_reference, created_by, created_by_username, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
                 $insR->execute([$invoice_number, $customer_name, $customer_phone, $customer_address, $dealer_name, $company_name, $company_location, $subtotal, $discount, $total, $totalCost, $totalProfit, $profitMargin, $cash_received, $change_given, $payment_method, $payment_reference, $_SESSION['user_id'], $_SESSION['username'], $created_at]);
@@ -173,7 +173,7 @@ try {
             $insI = $pdo->prepare('INSERT INTO receipt_items (receipt_id, product_id, product_name, quantity, unit_price, total_price, cost_price, profit, batch_id, expiry_date, unit_id, unit_name, unit_abbreviation, quantity_in_base_unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
             $updS = $pdo->prepare('UPDATE stock SET quantity = quantity - ? WHERE product_id = ?');
             $getStock = $pdo->prepare('SELECT quantity FROM stock WHERE product_id = ?');
-            // Build prepared statements — conditionally include created_at for backdated receipts
+            // Build prepared statements â€” conditionally include created_at for backdated receipts
             if ($created_at !== null) {
                 $recordMovement = $pdo->prepare('INSERT INTO stock_movements (product_id, movement_type, quantity, quantity_before, quantity_after, reference_type, reference_id, notes, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
             } else {
@@ -209,7 +209,7 @@ try {
                 $costPrice = 0.0;
                 $quantityInBaseUnit = $qty;
                 
-                // Fallback: no unit_id (e.g. mobile cashier) — resolve the
+                // Fallback: no unit_id (e.g. mobile cashier) â€” resolve the
                 // product's base unit so cost/profit and unit data are stored.
                 if (!$unitId) {
                     $getBaseUnit = $pdo->prepare('SELECT id, unit_name, unit_abbreviation, conversion_factor, cost_price FROM product_units WHERE product_id = ? AND is_base_unit = 1');
@@ -459,14 +459,14 @@ try {
         try {
             $pdo->beginTransaction();
 
-            // ── Get the receipt details before deleting ──────────────────────
+            // â”€â”€ Get the receipt details before deleting â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             $receiptStmt = $pdo->prepare('SELECT invoice_number, customer_name FROM receipts WHERE id = ?');
             $receiptStmt->execute([$receiptId]);
             $receiptRow = $receiptStmt->fetch();
             $invoiceNumber = $receiptRow['invoice_number'] ?? null;
             $customerName  = trim((string)($receiptRow['customer_name'] ?? ''));
 
-            // ── 1. Find and delete any linked credit sale(s) ─────────────────
+            // â”€â”€ 1. Find and delete any linked credit sale(s) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             // Match by receipt_id first (direct link), then fall back to
             // invoice_number (in case receipt_id was not stored on the credit sale).
             $csStmt = $pdo->prepare('SELECT id, customer_id FROM credit_sales WHERE receipt_id = ?');
@@ -481,11 +481,11 @@ try {
             }
 
             if ($creditSale) {
-                // Delete the credit sale — payments cascade automatically via FK
+                // Delete the credit sale â€” payments cascade automatically via FK
                 $pdo->prepare('DELETE FROM credit_sales WHERE id = ?')->execute([$creditSale['id']]);
             }
 
-            // ── 2. Restore stock for each item ───────────────────────────────
+            // â”€â”€ 2. Restore stock for each item â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             $items = $pdo->prepare('SELECT product_id, quantity_in_base_unit, quantity FROM receipt_items WHERE receipt_id = ?');
             $items->execute([$receiptId]);
             $receiptItems = $items->fetchAll();
@@ -503,14 +503,14 @@ try {
                 $pdo->prepare('UPDATE stock SET quantity = quantity + ? WHERE product_id = ?')->execute([$qty, $pid]);
 
                 $pdo->prepare('INSERT INTO stock_movements (product_id, movement_type, quantity, quantity_before, quantity_after, reference_type, reference_id, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-                    ->execute([$pid, 'addition', $qty, $qtyBefore, $qtyAfter, 'receipt_delete', $receiptId,
+                    ->execute([$pid, 'receipt_delete_restore', $qty, $qtyBefore, $qtyAfter, 'receipt_delete', $receiptId,
                                 'Stock restored from deleted receipt', $_SESSION['user_id']]);
             }
 
-            // ── 3. Delete stock movements linked to this receipt ─────────────
+            // â”€â”€ 3. Delete stock movements linked to this receipt â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             $pdo->prepare('DELETE FROM stock_movements WHERE reference_type = "receipt" AND reference_id = ?')->execute([$receiptId]);
 
-            // ── 4. Delete receipt items and the receipt itself ───────────────
+            // â”€â”€ 4. Delete receipt items and the receipt itself â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             $pdo->prepare('DELETE FROM receipt_items WHERE receipt_id = ?')->execute([$receiptId]);
             $stmt = $pdo->prepare('DELETE FROM receipts WHERE id = ?');
             $stmt->execute([$receiptId]);
@@ -522,9 +522,9 @@ try {
                 exit;
             }
 
-            // ── 5. Clean up the customer if they have no remaining history ───
+            // â”€â”€ 5. Clean up the customer if they have no remaining history â”€â”€â”€
             // The customer may have been auto-created for any payment method,
-            // so we always check — not just for credit sales.
+            // so we always check â€” not just for credit sales.
             // We use customer_name from the receipt because receipts store it
             // as a plain string (there's no receipt.customer_id FK).
             $deletedCustomerId = $creditSale['customer_id'] ?? null;
@@ -548,7 +548,7 @@ try {
                     $debtCount = (int)$remainingDebts->fetchColumn();
 
                     if ($receiptCount === 0 && $debtCount === 0) {
-                        // Safe to remove — no history left
+                        // Safe to remove â€” no history left
                         $pdo->prepare('DELETE FROM customers WHERE id = ?')->execute([$deletedCustomerId]);
                     }
                 }
