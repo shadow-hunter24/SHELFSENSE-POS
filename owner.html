@@ -55,7 +55,8 @@
     <h2 style="font-size:20px;font-weight:700;margin-bottom:4px;">Owner Dashboard</h2>
     <p style="color:#94a3b8;font-size:13px;margin-bottom:24px;">Sign in with your admin account</p>
     <input type="text" id="login-username" class="input-dark mb-2" placeholder="Username"
-           autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()">
+           autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+           onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()">
     <div style="display:flex;align-items:center;background:#0f172a;border:1.5px solid #334155;border-radius:10px;margin-bottom:10px;overflow:hidden;">
       <input type="password" id="login-password" class="input-dark" placeholder="Password"
              autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"
