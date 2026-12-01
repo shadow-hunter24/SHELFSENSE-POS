@@ -240,7 +240,7 @@ function buildPhpArgs(isDev) {
   const phpIni = isDev
     ? path.join(__dirname, 'php', 'php.ini')
     : path.join(process.resourcesPath, 'php', 'php.ini');
-  const args = ['-S', '127.0.0.1:8000'];
+  const args = ['-S', '0.0.0.0:8000'];
   if (fs.existsSync(phpIni)) {
     args.unshift('-c', phpIni);
   }
