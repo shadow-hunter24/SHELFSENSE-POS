@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/paths.php';
 
-/** Default idle session lifetime for browser/dev use (30 minutes). */
-const SESSION_TIMEOUT_WEB_SECONDS = 1800;
+/** Default idle session lifetime for browser/dev use (8 hours — covers a full shop shift). */
+const SESSION_TIMEOUT_WEB_SECONDS = 28800;
 
 /** Default idle session lifetime for desktop POS shifts (8 hours). */
 const SESSION_TIMEOUT_DESKTOP_SECONDS = 28800;
