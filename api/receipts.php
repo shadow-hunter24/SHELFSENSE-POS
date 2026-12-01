@@ -70,11 +70,19 @@ try {
             $subtotal += $qty * $price;
             
             // Get unit cost price for profit calculation
+            // Fallback: when no unit_id is provided (e.g. mobile cashier page),
+            // use the product's base unit cost so profit is not overstated.
             $costPrice = 0.0;
             if ($unitId) {
                 $costStmt = $pdo->prepare('SELECT cost_price FROM product_units WHERE id = ?');
                 $costStmt->execute([$unitId]);
                 $costPrice = (float)($costStmt->fetchColumn() ?? 0);
+            } else {
+                $baseCostStmt = $pdo->prepare('SELECT cost_price FROM product_units WHERE product_id = ? AND is_base_unit = 1');
+                $baseCostStmt->execute([$pid]);
+                $costPrice = (float)($baseCostStmt->fetchColumn() ?? 0);
+                // Remember the resolved unit for the insert loop below
+                $it['unit_id'] = null; // resolved again at insert time
             }
             $totalCost += $qty * $costPrice;
             
@@ -201,7 +209,22 @@ try {
                 $costPrice = 0.0;
                 $quantityInBaseUnit = $qty;
                 
-                if ($unitId) {
+                // Fallback: no unit_id (e.g. mobile cashier) — resolve the
+                // product's base unit so cost/profit and unit data are stored.
+                if (!$unitId) {
+                    $getBaseUnit = $pdo->prepare('SELECT id, unit_name, unit_abbreviation, conversion_factor, cost_price FROM product_units WHERE product_id = ? AND is_base_unit = 1');
+                    $getBaseUnit->execute([$pid]);
+                    $baseUnit = $getBaseUnit->fetch();
+                    if ($baseUnit) {
+                        $unitId    = (int)$baseUnit['id'];
+                        $unitName  = $baseUnit['unit_name'];
+                        $unitAbbr  = $baseUnit['unit_abbreviation'];
+                        $costPrice = (float)($baseUnit['cost_price'] ?? 0);
+                        $quantityInBaseUnit = $qty * (float)$baseUnit['conversion_factor'];
+                    }
+                }
+                
+                if ($unitId && !$unitName) {
                     $getUnit->execute([$unitId]);
                     $unitInfo = $getUnit->fetch();
                     if ($unitInfo) {
