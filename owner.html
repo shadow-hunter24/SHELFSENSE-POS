@@ -528,7 +528,6 @@ async function loadLiveReceipts(){
   el.innerHTML = '<div style="text-align:center;padding:32px;color:#64748b;"><i class="bi bi-hourglass-split" style="font-size:28px;display:block;margin-bottom:8px;"></i>Loading…</div>';
   const d = await api('live_receipts');
   if(!d) return;
-  const el = document.getElementById('live-receipts-list');
   el.innerHTML = (d.items||[]).length===0
     ? '<div class="list-item" style="color:#64748b;">No receipts yet</div>'
     : d.items.map(r=>`
@@ -662,7 +661,6 @@ async function loadAlerts(){
   el.innerHTML = '<div style="text-align:center;padding:32px;color:#64748b;"><i class="bi bi-hourglass-split" style="font-size:28px;display:block;margin-bottom:8px;"></i>Loading alerts…</div>';
   const d = await api('alerts');
   if(!d) return;
-  const el = document.getElementById('alerts-list');
   if(!d.alerts||d.alerts.length===0){
     el.innerHTML='<div class="list-item" style="color:#22c55e;"><i class="bi bi-check-circle"></i> No alerts right now</div>';
     return;
