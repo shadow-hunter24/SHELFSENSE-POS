@@ -437,7 +437,7 @@ async function loadOverview(){
     (d.out_of_stock?.length>0?`🔴 *Out of Stock:*\n${d.out_of_stock.map(p=>`• ${p.name}`).join('\n')}\n\n`:'')+
     (d.low_stock?.length>0?`⚠️ *Low Stock:*\n${d.low_stock.map(p=>`• ${p.name} (${p.quantity})`).join('\n')}\n\n`:'')+
     (debtors.length>0?`💳 *Top Debtors:*\n${debtors.slice(0,3).map(c=>`• ${c.name}: ${fmt(c.total_debt)}`).join('\n')}\n\n`:'')+
-    `_Sent from C F Trading ENT POS_`;
+    `_Sent from ${d.company?.company_name || 'C F Trading ENT'} POS_`;
 }
 
 // ── LIVE RECEIPTS ─────────────────────────────────────────────────
@@ -772,6 +772,34 @@ document.head.appendChild(style);
 
 // Check if already logged in on page load
 (async ()=>{
+  // ── 1. Load branding before anything else ─────────────────
+  try {
+    const res = await fetch('api/company-settings.php');
+    const d   = await res.json();
+    if (d && d.settings) {
+      const s = d.settings;
+      const name = s.company_name || 'C F Trading ENT';
+      const logo = s.company_logo || 'assets/cf-trading-ent-logo.jpeg';
+
+      // Login card
+      const loginLogo = document.querySelector('#pin-screen img');
+      if (loginLogo) loginLogo.src = logo;
+      const loginTitle = document.querySelector('#pin-screen h2');
+      if (loginTitle) loginTitle.textContent = name;
+      const loginSub = document.querySelector('#pin-screen p');
+      if (loginSub && loginSub.textContent.includes('admin')) loginSub.textContent = 'Owner Dashboard — sign in with your admin account';
+
+      // Top bar logo + name
+      const topLogo = document.querySelector('#app .top-bar img');
+      if (topLogo) topLogo.src = logo;
+      document.getElementById('company-name-bar').textContent = name;
+
+      // Page title
+      document.title = name + ' — Owner Dashboard';
+    }
+  } catch(e) {}
+
+  // ── 2. Restore session ─────────────────────────────────────
   try {
     const res = await fetch('api/me.php');
     const d = await res.json();
