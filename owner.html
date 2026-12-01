@@ -56,12 +56,12 @@
     <p style="color:#94a3b8;font-size:13px;margin-bottom:24px;">Sign in with your admin account</p>
     <input type="text" id="login-username" class="input-dark mb-2" placeholder="Username"
            autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()">
-    <div style="position:relative;margin-bottom:10px;">
+    <div style="display:flex;align-items:center;background:#0f172a;border:1.5px solid #334155;border-radius:10px;margin-bottom:10px;overflow:hidden;">
       <input type="password" id="login-password" class="input-dark" placeholder="Password"
              autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"
-             style="padding-right:48px;margin-bottom:0;">
+             style="border:none;background:transparent;flex:1;padding:13px 14px;margin-bottom:0;">
       <button onclick="toggleOwnerPw()" tabindex="-1" aria-label="Show password"
-              style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:#64748b;font-size:20px;cursor:pointer;padding:4px;line-height:1;z-index:10;">
+              style="background:none;border:none;color:#64748b;font-size:20px;cursor:pointer;padding:8px 12px;flex-shrink:0;line-height:1;">
         <i class="bi bi-eye" id="owner-pw-eye"></i>
       </button>
     </div>
