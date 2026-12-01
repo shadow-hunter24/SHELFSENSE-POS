@@ -56,10 +56,19 @@
     <p style="color:#94a3b8;font-size:13px;margin-bottom:24px;">Sign in with your admin account</p>
     <input type="text" id="login-username" class="input-dark mb-2" placeholder="Username"
            autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()">
-    <input type="password" id="login-password" class="input-dark mb-2" placeholder="Password"
-           autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
-    <div id="pin-error" style="color:#ef4444;font-size:12px;margin:8px 0;min-height:16px;"></div>
-    <button class="btn-dark-primary mt-2" onclick="doLogin()"><i class="bi bi-unlock"></i> Sign In</button>
+    <div style="position:relative;">
+      <input type="password" id="login-password" class="input-dark mb-2" placeholder="Password"
+             autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"
+             style="padding-right:44px;">
+      <button onclick="toggleOwnerPw()" tabindex="-1" aria-label="Show password"
+              style="position:absolute;right:10px;top:50%;transform:translateY(-60%);background:none;border:none;color:#64748b;font-size:18px;cursor:pointer;padding:4px;">
+        <i class="bi bi-eye" id="owner-pw-eye"></i>
+      </button>
+    </div>
+    <div id="pin-error" style="color:#ef4444;font-size:12px;margin:8px 0;min-height:16px;" role="alert" aria-live="polite"></div>
+    <button class="btn-dark-primary mt-2" id="owner-login-btn" onclick="doLogin()">
+      <i class="bi bi-unlock"></i> Sign In
+    </button>
   </div>
 </div>
 
@@ -77,8 +86,19 @@
       </div>
     </div>
     <div class="d-flex gap-1">
-      <button class="btn-sm-dark" onclick="loadCurrentTab()"><i class="bi bi-arrow-clockwise"></i></button>
-      <button class="btn-sm-dark" onclick="doLogout()" title="Sign out"><i class="bi bi-box-arrow-right"></i></button>
+      <button class="btn-sm-dark" onclick="loadCurrentTab()" title="Refresh" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+      <button class="btn-sm-dark" onclick="showOwnerLogoutBanner()" aria-label="Sign out">
+        <i class="bi bi-box-arrow-right"></i> Sign Out
+      </button>
+    </div>
+  </div>
+
+  <!-- Inline logout confirm banner -->
+  <div id="owner-logout-banner" style="display:none;position:fixed;bottom:72px;left:12px;right:12px;background:#1e293b;border:1.5px solid #ef4444;border-radius:14px;padding:14px 16px;z-index:300;box-shadow:0 4px 20px rgba(0,0,0,.5);display:none;">
+    <div class="d-flex align-items-center gap-10">
+      <span style="flex:1;font-size:14px;font-weight:600;">Sign out of Owner Dashboard?</span>
+      <button onclick="hideOwnerLogoutBanner()" style="background:#334155;border:none;color:#94a3b8;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;margin-right:8px;">Cancel</button>
+      <button onclick="doLogout()" style="background:#ef4444;border:none;color:#fff;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;">Sign Out</button>
     </div>
   </div>
 
@@ -250,6 +270,47 @@ function fmt(n){ return 'GH₵'+parseFloat(n||0).toFixed(2).replace(/\B(?=(\d{3}
 function fmtDate(s){ return s ? new Date(s).toLocaleString('en-GH',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : ''; }
 function trend(a,b){ if(!b||b==0)return ''; const p=((a-b)/b*100).toFixed(1); return p>0?`<span class="trend-up">▲${p}%</span>`:p<0?`<span class="trend-down">▼${Math.abs(p)}%</span>`:`<span class="trend-flat">=same</span>`; }
 
+// ── Toast ─────────────────────────────────────────────────────────
+let _toastWrap = null;
+function ownerToast(msg, type='info', dur=3000) {
+  if (!_toastWrap) {
+    _toastWrap = document.createElement('div');
+    _toastWrap.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;width:calc(100% - 24px);max-width:400px;';
+    document.body.appendChild(_toastWrap);
+  }
+  const d = document.createElement('div');
+  const colors = { success:'#22c55e', error:'#ef4444', info:'#3b82f6', warning:'#f59e0b' };
+  d.style.cssText = `background:#1e293b;border:1.5px solid ${colors[type]||colors.info};border-radius:10px;padding:11px 16px;margin-bottom:8px;font-size:14px;font-weight:600;text-align:center;color:${colors[type]||colors.info};animation:tslide .22s ease;`;
+  d.textContent = msg;
+  _toastWrap.appendChild(d);
+  if (!document.getElementById('owner-toast-style')) {
+    const s = document.createElement('style');
+    s.id = 'owner-toast-style';
+    s.textContent = '@keyframes tslide{from{opacity:0;transform:translateY(-10px);}to{opacity:1;transform:translateY(0);}}';
+    document.head.appendChild(s);
+  }
+  setTimeout(() => { d.style.opacity='0'; d.style.transition='opacity .3s'; setTimeout(()=>d.remove(),350); }, dur);
+}
+
+// ── Password toggle ───────────────────────────────────────────────
+function toggleOwnerPw() {
+  const inp  = document.getElementById('login-password');
+  const icon = document.getElementById('owner-pw-eye');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+}
+
+// ── Logout banner ─────────────────────────────────────────────────
+function showOwnerLogoutBanner() {
+  const b = document.getElementById('owner-logout-banner');
+  b.style.display = 'block';
+}
+function hideOwnerLogoutBanner() {
+  const b = document.getElementById('owner-logout-banner');
+  b.style.display = 'none';
+}
+
 // CSRF token — stored after login, sent with every mutating request
 let ownerCsrfToken = '';
 
@@ -275,8 +336,13 @@ async function doLogin(){
   const username = document.getElementById('login-username').value.trim();
   const password = document.getElementById('login-password').value;
   const errEl = document.getElementById('pin-error');
+  const btn   = document.getElementById('owner-login-btn');
   errEl.textContent = '';
   if(!username||!password){ errEl.textContent='Enter username and password'; return; }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Signing in…';
+
   try {
     const res = await fetch('api/login.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
     const d = await res.json();
@@ -285,26 +351,42 @@ async function doLogin(){
         const mins = Math.ceil((d.retry_after || 900) / 60);
         errEl.textContent = `Too many attempts. Try again in about ${mins} minute(s).`;
       } else {
-        errEl.textContent = d.message || d.error || 'Login failed';
+        errEl.textContent = d.message || d.error || 'Invalid username or password';
       }
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-unlock"></i> Sign In';
       return;
     }
     if(d.must_change_password){
-      errEl.textContent = 'Please change your password in the main POS app before using Owner Dashboard.';
+      errEl.textContent = 'Password change required. Use the desktop app first.';
       await fetch('api/logout.php',{method:'POST',credentials:'same-origin'});
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-unlock"></i> Sign In';
       return;
     }
-    if(d.role !== 'admin'){ errEl.textContent = 'Admin access required'; await fetch('api/logout.php',{method:'POST'}); return; }
-    // Store CSRF token for all subsequent owner dashboard requests
+    if(d.role !== 'admin'){
+      errEl.textContent = 'Admin access only. This dashboard is for the shop owner.';
+      await fetch('api/logout.php',{method:'POST'});
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-unlock"></i> Sign In';
+      return;
+    }
     if(d.csrf_token) ownerCsrfToken = d.csrf_token;
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-unlock"></i> Sign In';
     document.getElementById('pin-screen').style.display='none';
     document.getElementById('app').style.display='block';
     loadCurrentTab();
     startPollingOnce();
-  } catch(e){ errEl.textContent='Connection error'; }
+  } catch(e){
+    errEl.textContent='Connection error — check Wi-Fi or Tailscale';
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-unlock"></i> Sign In';
+  }
 }
 
 async function doLogout(){
+  hideOwnerLogoutBanner();
   await fetch('api/logout.php',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':ownerCsrfToken}});
   ownerCsrfToken = '';
   document.getElementById('login-password').value='';
@@ -442,6 +524,8 @@ async function loadOverview(){
 
 // ── LIVE RECEIPTS ─────────────────────────────────────────────────
 async function loadLiveReceipts(){
+  const el = document.getElementById('live-receipts-list');
+  el.innerHTML = '<div style="text-align:center;padding:32px;color:#64748b;"><i class="bi bi-hourglass-split" style="font-size:28px;display:block;margin-bottom:8px;"></i>Loading…</div>';
   const d = await api('live_receipts');
   if(!d) return;
   const el = document.getElementById('live-receipts-list');
@@ -455,10 +539,12 @@ async function loadLiveReceipts(){
             <div class="sub">${r.items||''}</div>
             <div class="sub">${fmtDate(r.created_at)} · ${r.created_by_username||''} · ${r.payment_method}</div>
           </div>
-          <div style="text-align:right;">
+            <div style="text-align:right;">
             <div style="color:#22c55e;font-weight:700;">${fmt(r.total)}</div>
             <div style="color:#94a3b8;font-size:11px;">profit: ${fmt(r.total_profit)}</div>
-            <button class="btn-dark-danger mt-1" style="padding:3px 8px;font-size:11px;" onclick="deleteReceipt(${r.id},'${r.invoice_number}')">🗑 Delete</button>
+            <button class="btn-sm-dark mt-1" style="font-size:11px;color:#ef4444;" onclick="deleteReceipt(${r.id},'${r.invoice_number}')">
+              <i class="bi bi-trash"></i> Delete
+            </button>
           </div>
         </div>
       </div>`).join('');
@@ -526,7 +612,7 @@ async function updatePrice(unitId){
   if(!val||val<=0){ alert('Enter a valid price'); return; }
   const d = await api('update_price',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({unit_id:unitId,unit_price:val})});
   if(d?.success){ const btn=document.querySelector(`button[onclick="updatePrice(${unitId})"]`); if(btn){btn.textContent='✓';btn.style.background='#16a34a';setTimeout(()=>{btn.textContent='Save';btn.style.background='';},2000);} }
-  else alert('Failed to update price');
+  else ownerToast('Failed to update price — try again', 'error');
 }
 
 // ── STAFF CONTROL ─────────────────────────────────────────────────
@@ -572,6 +658,8 @@ function copySummary(){
 
 // ── ALERTS ───────────────────────────────────────────────────────
 async function loadAlerts(){
+  const el = document.getElementById('alerts-list');
+  el.innerHTML = '<div style="text-align:center;padding:32px;color:#64748b;"><i class="bi bi-hourglass-split" style="font-size:28px;display:block;margin-bottom:8px;"></i>Loading alerts…</div>';
   const d = await api('alerts');
   if(!d) return;
   const el = document.getElementById('alerts-list');
@@ -672,10 +760,22 @@ async function loadStaffActivity(){
 
 // ── DELETE RECEIPT ────────────────────────────────────────────────
 async function deleteReceipt(rid, invoice){
-  if(!confirm('Delete receipt '+invoice+'? This cannot be undone.')) return;
-  const d = await api('delete_receipt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receipt_id:rid})});
-  if(d?.success) loadLiveReceipts();
-  else alert(d?.error||'Failed');
+  // Show inline confirmation instead of native confirm dialog
+  const banner = document.createElement('div');
+  banner.style.cssText = 'position:fixed;bottom:72px;left:12px;right:12px;background:#1e293b;border:1.5px solid #ef4444;border-radius:14px;padding:14px 16px;z-index:300;box-shadow:0 4px 20px rgba(0,0,0,.5);';
+  banner.innerHTML = `<div style="display:flex;align-items:center;gap:10px;">
+    <span style="flex:1;font-size:14px;font-weight:600;">Delete receipt #${invoice}?<br><small style="color:#94a3b8;font-weight:400;">Stock will be restored. This cannot be undone.</small></span>
+    <button id="_dr_cancel" style="background:#334155;border:none;color:#94a3b8;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;">Cancel</button>
+    <button id="_dr_confirm" style="background:#ef4444;border:none;color:#fff;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;">Delete</button>
+  </div>`;
+  document.body.appendChild(banner);
+  document.getElementById('_dr_cancel').onclick  = () => banner.remove();
+  document.getElementById('_dr_confirm').onclick = async () => {
+    banner.remove();
+    const d = await api('delete_receipt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({receipt_id:rid})});
+    if(d?.success){ ownerToast('Receipt deleted and stock restored', 'success'); loadLiveReceipts(); }
+    else ownerToast(d?.error||'Failed to delete receipt', 'error');
+  };
 }
 
 // ── INIT ──────────────────────────────────────────────────────────
