@@ -858,19 +858,11 @@ function createWindow() {
   // Create system tray
   createTray();
 
-  // Minimise to tray only when tray icon is available; otherwise use normal minimise
+  // Minimise normally — window stays on the taskbar.
+  // The tray icon is kept for the right-click menu (Quit) and double-click restore,
+  // but minimising no longer hides the window from the taskbar.
   mainWindow.on('minimize', () => {
-    if (appTray) {
-      mainWindow.hide();
-      if (appTray.displayBalloon) {
-        appTray.displayBalloon({
-          title: 'C F Trading ENT POS',
-          content: 'Still running in the background. Click the tray icon to restore.',
-          iconType: 'info',
-        });
-      }
-    }
-    // No tray icon: let the window minimize normally (stays in taskbar)
+    // Do nothing — let Windows handle it normally (stays in taskbar)
   });
 
   // ── Focus Fix ─────────────────────────────────────────────────────
