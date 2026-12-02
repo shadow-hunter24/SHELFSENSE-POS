@@ -114,20 +114,31 @@ Use one of these methods:
 
 ---
 
-## Step 7 — Generate a Staff Pre-Auth Key
+## Step 7 — Set Up Staff Tailscale Access
 
-This key lets employee phones join the Tailscale network without knowing
-the account password. When an employee leaves, you remove their device —
-no password change needed.
+The recommended approach is **two Tailscale accounts** — one for the owner
+and one shared among all staff. This avoids sharing the owner's credentials
+and makes it easy to rotate access when an employee leaves.
 
-1. Go to **https://login.tailscale.com/admin/settings/keys**
-2. Click **Generate auth key**
-3. Set these options:
-   - ✅ **Reusable** (so the same key works for all employees)
-   - ✅ **Ephemeral** (device auto-removes if inactive for a long time)
-   - Expiry: **No expiry** (or 1 year — your preference)
-4. Click **Generate key** and copy it — it looks like `tskey-auth-kXXXXX`
-5. Save it somewhere safe — you will give this to new employees
+**Create a second Tailscale account for staff:**
+1. Go to **https://tailscale.com** → Sign up with a new email
+   (e.g. `shopname.staff@gmail.com` — a Gmail created for the shop)
+2. Add the shop PC to this account as well:
+   - Open Tailscale on the shop PC
+   - Go to tray icon → **Switch account** → add the staff account
+   - The shop PC now appears in both tailnets
+
+   > **Alternative:** Use only one tailnet (the owner's). Add the shop PC
+   > to the owner's account, then share it with the staff account using
+   > Tailscale's **node sharing** feature (admin panel → Machines →
+   > Share). Staff can then reach the shop PC from their own sign-in.
+
+**Simpler single-account approach (most practical for small shops):**
+- Create **one Tailscale account** with an email like `shopname.pos@gmail.com`
+- Share the **email and password** only with the shop owner
+- Each employee phone signs into this same account
+- When an employee leaves: change the account password → all phones log out
+  → reconnect remaining employees with the new password (takes ~2 minutes)
 
 ---
 
@@ -136,13 +147,14 @@ no password change needed.
 For **each employee phone**:
 
 1. Install **Tailscale** from the Play Store (Android) or App Store (iPhone)
-2. Open Tailscale — tap **Use auth key** (not "Sign in")
-3. Paste the pre-auth key from Step 7
-4. The phone joins the tailnet — it will show in the admin panel by device name
+2. Open Tailscale → tap **Sign in**
+3. Enter the **staff Tailscale account** email and password
+   (this is the shared `shopname.pos@gmail.com` account — not the owner's)
+4. The phone joins the tailnet and can reach the shop PC
 
-> **When an employee leaves:** Go to the Tailscale admin panel →
-> **Machines** → find their device → **Remove**. Their access ends
-> immediately. The key still works for everyone else.
+> **When an employee leaves:** Change the staff account password →
+> all phones get logged out → reconnect remaining employees by signing
+> in again with the new password. Takes about 2 minutes.
 
 ---
 
@@ -215,7 +227,8 @@ Print or send this to the shop owner after setup:
 | Owner page | `https://[name].ts.net/owner.html` |
 | Tailscale account | *(client's email)* |
 | Tailscale password | *(owner keeps this)* |
-| Staff pre-auth key | `tskey-auth-xxxxx` |
+| Staff Tailscale account | `shopname.pos@gmail.com` |
+| Staff Tailscale password | *(share with cashiers)* |
 | Tailscale admin | `https://login.tailscale.com/admin/machines` |
 
 ---
@@ -236,9 +249,10 @@ Print or send this to the shop owner after setup:
 - Make sure Tailscale is installed and the key is pasted correctly
 
 **Employee left — revoke access**
-- Go to `https://login.tailscale.com/admin/machines`
-- Find their device and click **Remove**
-- Their phone loses access immediately
+- Change the staff Tailscale account password
+- All employee phones are signed out automatically
+- Reconnect remaining employees by signing in with the new password
+- Takes about 2 minutes
 
 **Price changed on desktop but not on cashier page**
 - The cashier page refreshes stock after each sale
