@@ -5,7 +5,7 @@
 !include "nsDialogs.nsh"
 
 Name "C F Trading ENT POS"
-OutFile "dist\C F Trading ENT POS-Setup-1.1.0.exe"
+OutFile "dist\C F Trading ENT POS-Setup-1.2.0.exe"
 Icon "cf-trading-ent.ico"
 RequestExecutionLevel admin
 ShowInstDetails show
