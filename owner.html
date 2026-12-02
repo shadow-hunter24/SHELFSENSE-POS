@@ -317,7 +317,6 @@ let ownerCsrfToken = '';
 
 async function api(action, opts){
   const url = API + (action ? '?action='+action : '');
-  // Attach CSRF token to state-changing requests
   const method = ((opts && opts.method) || 'GET').toUpperCase();
   const mutating = !['GET','HEAD','OPTIONS'].includes(method);
   const headers = Object.assign(
@@ -327,6 +326,23 @@ async function api(action, opts){
   );
   const mergedOpts = Object.assign({credentials:'same-origin'}, opts||{}, {headers});
   const res = await fetch(url, mergedOpts);
+
+  // On 403 (CSRF mismatch): refresh token and retry once
+  if (res.status === 403 && mutating) {
+    try {
+      const me = await fetch('api/me.php', {credentials:'same-origin'});
+      const md = await me.json();
+      if (md && md.csrf_token) {
+        ownerCsrfToken = md.csrf_token;
+        const retryHeaders = Object.assign({'Content-Type':'application/json'}, {'X-CSRF-Token': ownerCsrfToken}, (opts&&opts.headers)||{});
+        const retry = await fetch(url, Object.assign({credentials:'same-origin'}, opts||{}, {headers: retryHeaders}));
+        if (retry.status === 401 || retry.status === 403) { showPin(); return null; }
+        return retry.json();
+      }
+    } catch(e) {}
+    showPin(); return null;
+  }
+
   if(res.status===401||res.status===403){ showPin(); return null; }
   return res.json();
 }

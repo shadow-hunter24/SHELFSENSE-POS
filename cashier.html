@@ -159,7 +159,6 @@
          onerror="this.style.display='none'">
     <h2 class="login-company" id="login-company">C F Trading ENT</h2>
     <p class="login-sub" id="login-sub">Cashier Sign In</p>
-
     <input type="text" id="l-user" class="inp" placeholder="Username"
            autocomplete="username" autocapitalize="none" autocorrect="off"
            onkeydown="if(event.key==='Enter')document.getElementById('l-pass').focus()">
@@ -355,7 +354,29 @@ async function api(url, opts) {
     (opts && opts.headers) || {}
   );
   const res = await fetch(url, Object.assign({ credentials:'same-origin' }, opts||{}, { headers }));
-  if (res.status === 401 || res.status === 403) { currentUser = null; showLogin(); return null; }
+
+  // On 403 (CSRF mismatch): refresh the token and retry once before giving up
+  if (res.status === 403 && mutating) {
+    try {
+      const me = await fetch('api/me.php', { credentials:'same-origin' });
+      const md = await me.json();
+      if (md && md.csrf_token) {
+        csrfToken = md.csrf_token;
+        // Retry with fresh token
+        const retryHeaders = Object.assign(
+          { 'Content-Type':'application/json' },
+          { 'X-CSRF-Token': csrfToken },
+          (opts && opts.headers) || {}
+        );
+        const retry = await fetch(url, Object.assign({ credentials:'same-origin' }, opts||{}, { headers: retryHeaders }));
+        if (retry.status === 401) { currentUser = null; showLogin(); return null; }
+        return retry.json();
+      }
+    } catch(e) {}
+    currentUser = null; showLogin(); return null;
+  }
+
+  if (res.status === 401) { currentUser = null; showLogin(); return null; }
   return res.json();
 }
 
@@ -456,6 +477,12 @@ async function showApp() {
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app-screen').style.display   = 'block';
   document.getElementById('user-name').textContent = currentUser.username;
+  // Always fetch a fresh CSRF token when entering the app
+  try {
+    const me = await fetch('api/me.php', { credentials:'same-origin' });
+    const md = await me.json();
+    if (md && md.csrf_token) csrfToken = md.csrf_token;
+  } catch(e) {}
   await loadProducts();
   switchTab('sell');
 }
