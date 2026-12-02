@@ -895,7 +895,7 @@ document.head.appendChild(style);
 (async ()=>{
   // Register service worker for PWA install
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw-owner.js').catch(() => {});
   }
 
   // ── 1. Load branding before anything else ─────────────────
