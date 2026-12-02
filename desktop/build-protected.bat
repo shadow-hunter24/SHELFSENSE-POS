@@ -89,7 +89,7 @@ echo ========================================
 echo Build complete!
 echo ========================================
 echo.
-echo   dist\C F Trading ENT POS-Setup-1.2.0.exe  (password required, includes VC++ runtime)
-echo   dist\C F Trading ENT POS-Portable-1.2.0.exe
+echo   dist\C F Trading ENT POS-Setup-1.2.1.exe  (password required, includes VC++ runtime)
+echo   dist\C F Trading ENT POS-Portable-1.2.1.exe
 echo.
 endlocal
