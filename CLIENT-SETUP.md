@@ -1,4 +1,4 @@
-# C F Trading ENT POS — Client Setup Guide
+﻿# C F Trading ENT POS — Client Setup Guide
 
 This guide covers everything you need to do after installing the desktop app
 on a client's shop PC to get the full system running — desktop app, mobile
@@ -116,48 +116,46 @@ Use one of these methods:
 
 ## Step 7 — Set Up Staff Tailscale Access
 
-The recommended approach is **two Tailscale accounts** — one for the owner
-and one shared among all staff. This avoids sharing the owner's credentials
-and makes it easy to rotate access when an employee leaves.
+Create **one Tailscale account** for the shop. The owner manages it.
+Staff devices join using a **pre-auth key** — they never need the account
+password, and removing a leaving employee takes 30 seconds.
 
-**Create a second Tailscale account for staff:**
-1. Go to **https://tailscale.com** → Sign up with a new email
-   (e.g. `shopname.staff@gmail.com` — a Gmail created for the shop)
-2. Add the shop PC to this account as well:
-   - Open Tailscale on the shop PC
-   - Go to tray icon → **Switch account** → add the staff account
-   - The shop PC now appears in both tailnets
+**Create the Tailscale account:**
+1. Go to **https://tailscale.com** → Sign up
+2. Use an email the owner controls (e.g. `shopname.pos@gmail.com`)
+3. This single account covers the shop PC + owner phone + all staff phones
 
-   > **Alternative:** Use only one tailnet (the owner's). Add the shop PC
-   > to the owner's account, then share it with the staff account using
-   > Tailscale's **node sharing** feature (admin panel → Machines →
-   > Share). Staff can then reach the shop PC from their own sign-in.
-
-**Simpler single-account approach (most practical for small shops):**
-- Create **one Tailscale account** with an email like `shopname.pos@gmail.com`
-- Share the **email and password** only with the shop owner
-- Each employee phone signs into this same account
-- When an employee leaves: change the account password → all phones log out
-  → reconnect remaining employees with the new password (takes ~2 minutes)
+**Generate a reusable pre-auth key:**
+1. Go to **https://login.tailscale.com/admin/settings/keys**
+2. Click **Generate auth key**
+3. Set options:
+   - ✅ **Reusable** — same key works for every employee phone
+   - ✅ **Ephemeral** — device auto-removes after long inactivity
+   - Expiry: **180 days** (renew as needed)
+4. Copy the key — it looks like `tskey-auth-kXXXXXXXXX`
+5. Save it — use this for every new employee phone
 
 ---
 
 ## Step 8 — Connect Employee Phones to Tailscale
 
-For **each employee phone**:
+The pre-auth key option is in the **browser sign-in page**, not the app UI.
 
-1. Install **Tailscale** from the Play Store (Android) or App Store (iPhone)
+**On Android (Chrome) or iPhone (Safari):**
+1. Install **Tailscale** from Play Store / App Store
 2. Open Tailscale → tap **Sign in**
-3. Enter the **staff Tailscale account** email and password
-   (this is the shared `shopname.pos@gmail.com` account — not the owner's)
-4. The phone joins the tailnet and can reach the shop PC
+   — the app opens a browser page
+3. On that browser page, **scroll to the bottom**
+4. Tap **"Sign in with auth key"** (small link at the bottom)
+5. Paste the pre-auth key → tap **Sign in**
+6. The phone joins the tailnet — appears in admin panel by device name
 
-> **When an employee leaves:** Change the staff account password →
-> all phones get logged out → reconnect remaining employees by signing
-> in again with the new password. Takes about 2 minutes.
+> **When an employee leaves:**
+> Go to **https://login.tailscale.com/admin/machines** →
+> find their device → click **Remove**.
+> Their access ends in seconds. No password change. Everyone else stays connected.
 
----
-
+**Owner's phone:** sign in normally with the account email and password.
 ## Step 9 — Install the Cashier PWA on Staff Phones
 
 The HTTPS domain from Step 6 will be:
@@ -186,8 +184,8 @@ For example: `https://shop-pc.tailcde656.ts.net`
 ## Step 10 — Install the Owner Dashboard PWA
 
 **On the owner's phone:**
-1. Install Tailscale and sign in with the **account credentials** (the owner
-   knows the password — employees use the pre-auth key)
+1. Install Tailscale and sign in with the account **email and password**
+   (owner uses normal sign-in, not the pre-auth key)
 2. Open Chrome/Safari and go to:
    ```
    https://[machine-name].ts.net/owner.html
@@ -227,8 +225,9 @@ Print or send this to the shop owner after setup:
 | Owner page | `https://[name].ts.net/owner.html` |
 | Tailscale account | *(client's email)* |
 | Tailscale password | *(owner keeps this)* |
-| Staff Tailscale account | `shopname.pos@gmail.com` |
-| Staff Tailscale password | *(share with cashiers)* |
+| Tailscale account | `shopname.pos@gmail.com` |
+| Tailscale password | *(owner keeps this)* |
+| Staff pre-auth key | `tskey-auth-kXXXXXXXXX` |
 | Tailscale admin | `https://login.tailscale.com/admin/machines` |
 
 ---
@@ -245,14 +244,13 @@ Print or send this to the shop owner after setup:
 - Just log in again
 
 **New employee phone won't connect**
-- Use the pre-auth key (Step 8) — not the account password
+- Follow Step 8 exactly — the auth key option is in the **browser page** that opens, not the app itself
 - Make sure Tailscale is installed and the key is pasted correctly
 
 **Employee left — revoke access**
-- Change the staff Tailscale account password
-- All employee phones are signed out automatically
-- Reconnect remaining employees by signing in with the new password
-- Takes about 2 minutes
+- Go to `https://login.tailscale.com/admin/machines`
+- Find their device by name → click **Remove**
+- Their access ends in seconds — no password change, no effect on others
 
 **Price changed on desktop but not on cashier page**
 - The cashier page refreshes stock after each sale
