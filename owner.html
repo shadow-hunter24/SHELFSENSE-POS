@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <title>C F Trading ENT — Owner Dashboard</title>
   <link rel="icon" type="image/x-icon" href="assets/cf-trading-ent.ico">
+  <link rel="manifest" href="manifest-owner.php">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#1e3c72">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Owner">
   <link href="assets/css/bootstrap.min.css" rel="stylesheet">
   <link href="assets/css/bootstrap-icons.css" rel="stylesheet">
   <style>
@@ -887,6 +893,11 @@ document.head.appendChild(style);
 
 // Check if already logged in on page load
 (async ()=>{
+  // Register service worker for PWA install
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
   // ── 1. Load branding before anything else ─────────────────
   try {
     const res = await fetch('api/company-settings.php');

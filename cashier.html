@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Cashier POS</title>
   <link rel="icon" type="image/x-icon" href="assets/cf-trading-ent.ico">
+  <link rel="manifest" href="manifest-cashier.php">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#1e3c72">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cashier">
   <link href="assets/css/bootstrap.min.css" rel="stylesheet">
   <link href="assets/css/bootstrap-icons.css" rel="stylesheet">
   <style>
@@ -953,6 +959,12 @@ function switchTab(tab) {
 
 // ── Bootstrap ─────────────────────────────────────────────────
 (async () => {
+  // Register the service worker for PWA install (only works over HTTPS
+  // or localhost — silently no-ops on plain http, which is fine)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
   await loadBranding();
   selectPay('cash');
   try {
