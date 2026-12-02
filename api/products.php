@@ -223,6 +223,16 @@ try {
                 $stmt = $pdo->prepare('UPDATE products SET name = ?, unit_price = ? WHERE id = ?');
                 $stmt->execute([$name, $unit_price, $id]);
             }
+
+            // Keep the base unit's price in sync — the owner dashboard price
+            // tab and the desktop receipt form both price from product_units.
+            // Without this, editing a price on the desktop left the unit price
+            // stale, so the owner page and receipts used the old price.
+            if ($unit_price > 0) {
+                $pdo->prepare('UPDATE product_units SET unit_price = ? WHERE product_id = ? AND is_base_unit = 1')
+                    ->execute([$unit_price, $id]);
+            }
+
             echo json_encode(['updated' => $stmt->rowCount()]);
         } catch (Throwable $e) {
             http_response_code(500);
