@@ -131,7 +131,7 @@ password, and removing a leaving employee takes 30 seconds.
 3. Set options:
    - ✅ **Reusable** — same key works for every employee phone
    - ✅ **Ephemeral** — device auto-removes after long inactivity
-   - Expiry: **180 days** (renew as needed)
+   - Expiry: **90 days** (maximum on free plan — existing devices stay connected after expiry, only new devices need a fresh key)
 4. Copy the key — it looks like `tskey-auth-kXXXXXXXXX`
 5. Save it — use this for every new employee phone
 
