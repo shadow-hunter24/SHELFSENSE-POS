@@ -865,6 +865,25 @@ async function submitSale() {
 
     toast('✔ Sale complete!', 'success', 3000);
 
+    // Auto-save customer record (builds customer database for loyalty tracking)
+    const savedName  = document.getElementById('cust-name').value.trim();
+    const savedPhone = document.getElementById('cust-phone').value.trim();
+    if (savedName && savedName !== 'Walk-in Customer') {
+      try {
+        const existing = await api('api/customers.php');
+        const found = (existing?.items || []).find(c =>
+          (savedPhone && c.phone === savedPhone) ||
+          c.name.toLowerCase() === savedName.toLowerCase()
+        );
+        if (!found) {
+          await api('api/customers.php', {
+            method: 'POST',
+            body: JSON.stringify({ name: savedName, phone: savedPhone, address: '' })
+          });
+        }
+      } catch(e) { /* silent — customer saving is non-critical */ }
+    }
+
     // Reset — clear pills off cards first
     cart.map(c => c.id).forEach(pid => updateCartPill(pid));
     cart = [];
