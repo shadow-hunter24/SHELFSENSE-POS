@@ -9055,8 +9055,10 @@
           // Save to database via API
           const response = await fetch('api/company-settings.php', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
-              'Content-Type': 'application/json'
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': csrfToken
             },
             body: JSON.stringify(companyData)
           });
@@ -9073,12 +9075,12 @@
             COMPANY_INFO.website = companyData.company_website;
             
             updateCompanyPreview();
-            alert('Company information saved successfully!\n\nChanges are now permanent and will be used in all receipts.');
+            showToast('Company information saved successfully!', 'success');
           } else {
-            alert('Failed to save company information: ' + result.error);
+            await showAlert('Save Failed', result.error || 'Failed to save company information', 'danger');
           }
         } catch (error) {
-          alert('Failed to save company information: ' + error.message);
+          await showAlert('Error', 'Failed to save company information: ' + error.message, 'danger');
         }
       });
       
