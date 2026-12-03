@@ -1020,12 +1020,14 @@ ipcMain.handle('print-receipt', async (event, htmlContent) => {
     }, (success, errorType) => {
       if (!success) {
         console.log('Print cancelled or failed:', errorType);
-        // Don't reject - just resolve with false so no error is shown
         resolve(false);
       } else {
         resolve(true);
       }
-      printWindow.close();
+      // Close after a short delay so the callback completes cleanly
+      setTimeout(() => {
+        if (!printWindow.isDestroyed()) printWindow.close();
+      }, 500);
     });
   });
 });
