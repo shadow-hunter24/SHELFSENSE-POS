@@ -1,48 +1,51 @@
 ﻿# C F Trading ENT POS — Client Setup Guide
 
-This guide covers everything you need to do after installing the desktop app
-on a client's shop PC to get the full system running — desktop app, mobile
-cashier pages, owner dashboard, and remote access via Tailscale.
+Complete setup from scratch after installing the desktop app on a client's shop PC.
 
-Estimated time: **20–30 minutes**
-
----
-
-## Prerequisites
-
-- The desktop installer has been run on the shop PC
-  (`C F Trading ENT POS-Setup-1.1.0.exe`)
-- The shop PC is connected to the internet
-- You have access to the client's email address to create a Tailscale account
+**Estimated time:** 20–30 minutes
 
 ---
 
 ## Step 1 — First Login on the Desktop App
 
-1. Launch **C F Trading ENT POS** from the desktop shortcut
-2. The app generates a random first-run password and writes it to:
+1. Launch **C F Trading ENT POS** from the desktop shortcut or Start Menu
+2. On the **very first launch**, the app creates an admin account with a
+   randomly generated password and writes it to a file in the app's data folder.
+   Open **File Explorer** and navigate to:
    ```
-   C:\Users\[username]\AppData\Roaming\C F Trading ENT POS\FIRST_RUN_PASSWORD.txt
+   C:\Users\[username]\AppData\Roaming\C F Trading ENT POS\
    ```
-   Open that file and note the password
-3. Log in with username **admin** and that password
-4. You are immediately prompted to **change the password** — set something
+   > **Tip:** Paste this into the File Explorer address bar:
+   > `%APPDATA%\C F Trading ENT POS\`
+
+3. Open the file `FIRST_RUN_PASSWORD.txt` — it contains:
+   ```
+   Username : admin
+   Password : (16-character random password)
+   ```
+4. Log in to the desktop app with **admin** and that password
+5. Go to **System Settings → Change Password** and set a permanent password
    the shop owner will remember
-5. The file is deleted automatically after the password is changed
+6. The `FIRST_RUN_PASSWORD.txt` file is **deleted automatically** after
+   the password is successfully changed
+
+> **If the file doesn't exist:** An admin account was already created
+> (e.g. during a previous install or test run). Reset by opening the
+> database or reinstalling fresh — or contact the developer.
 
 ---
 
 ## Step 2 — Set Up Company Branding
 
-1. In the desktop app, go to **System Settings**
+1. Go to **System Settings** in the desktop app
 2. Fill in the client's details:
-   - **Company Name** (appears on receipts and mobile login screens)
-   - **Services/Subtitle** (e.g. "Wholesale & Retail")
-   - **Location** (e.g. "Shop 4, Main Market, Accra")
-   - **Phone** (e.g. "0244 123 456")
-   - **Email** and **Website** (optional)
+   - **Company Name** — appears on receipts and mobile login screens
+   - **Services/Subtitle** — e.g. "Wholesale & Retail"
+   - **Location** — e.g. "Shop 4, Main Market, Accra"
+   - **Phone** — e.g. "0244 123 456"
+   - **Email** and **Website** — optional
 3. Click **Save Company Information**
-4. The logo on the login screen and receipts updates immediately
+4. All pages (desktop, cashier, owner) update immediately
 
 ---
 
@@ -50,80 +53,89 @@ Estimated time: **20–30 minutes**
 
 1. Go to **User Management** in the desktop app
 2. For each cashier, click **Add User**:
-   - Username (e.g. `kwame`, `ama`) — no spaces, lowercase
+   - Username (e.g. `kwame`, `ama`) — lowercase, no spaces
    - Temporary password (at least 8 characters)
    - Role: **User**
-3. Check **Force password change on next login** so each employee sets
-   their own password on first sign-in
-4. Add the owner as a second **Admin** account if they want their own
-   desktop login separate from the master admin
+3. Click **Add User** — the account is created immediately
+4. Tell each employee their username and temporary password verbally
+
+> **To force a password change on first login:**
+> Edit the user → check **"Force password change on next login"** → Save.
+> The employee will be prompted to set a new password before they can use the app.
+> This is optional — by default employees keep the password you set.
+
+5. The admin account itself can also have a second admin created for the owner
+   (optional — they can share the main admin account)
 
 ---
 
 ## Step 4 — Add Products
 
-Use one of these methods:
-
 **Option A — Bulk Import (fastest for large catalogues)**
 1. Go to **Product Management → Bulk Import**
-2. Download the CSV template
-3. Fill in: Product Name, Cost Price, Selling Price, Quantity, Expiry Date
-4. Upload the file — products and opening stock are created in one step
+2. Click **Download Template** to get the CSV format
+3. Fill in columns: `Product Name, Cost Price, Selling Price, Quantity, Expiry Date`
+   - Expiry Date is optional — leave blank for non-perishables
+4. Upload the filled CSV file
+5. Review the preview → click **Import**
 
 **Option B — Add Individually**
 1. Go to **Product Management → Add New Product**
-2. Enter name, cost price, selling price, reorder point
-3. Set initial quantity and expiry details if applicable
+2. Enter name, cost price, selling price, reorder point, initial quantity
+3. Tick **Has expiry date** for perishable products and fill in the first batch details
 4. Click **Add Product**
 
 ---
 
 ## Step 5 — Install Tailscale on the Shop PC
 
-1. Download Tailscale from **tailscale.com/download** (Windows)
-2. Install and launch it
-3. Click **Sign in** — create a new account using the **client's email address**
-   (each client must have their own Tailscale account)
-4. Verify the email and complete sign-in
-5. Note the machine name shown in the Tailscale tray icon, e.g.:
-   ```
-   shop-pc.tailcde656.ts.net
-   ```
+1. Download from **tailscale.com/download** (Windows)
+2. Install and launch Tailscale
+3. Click **Sign in** — create a new account with the **client's email address**
+   > Each client must have their own Tailscale account — do not use your personal account
+4. Complete email verification
+5. Run `tailscale serve` to get the HTTPS URL (see Step 6)
 
 ---
 
-## Step 6 — Enable HTTPS Serve (required for Android PWA install)
+## Step 6 — Enable HTTPS Serve and Get the Mobile URL
 
-1. Open **PowerShell** on the shop PC (search "PowerShell" in Start)
+1. Open **PowerShell** on the shop PC
 2. Run this command **once**:
    ```powershell
    & "C:\Program Files\Tailscale\tailscale.exe" serve --bg 8000
    ```
-3. You should see:
+3. It prints the HTTPS URL:
    ```
-   Available within your tailnet:
-   https://shop-pc.tailcde656.ts.net/
-   |-- proxy http://127.0.0.1:8000
-   Serve started and running in the background.
+   https://[machine-name].[tailnet].ts.net (tailnet only)
+   |-- / proxy http://127.0.0.1:8000
    ```
-4. This persists across reboots — you only do this once per PC
+4. **Note down this URL** — this is the base for all mobile access
 
-5. Enable HTTPS certificates in the Tailscale admin:
+5. Enable HTTPS certificates so Android install works:
    - Go to **https://login.tailscale.com/admin/dns**
-   - Scroll to **HTTPS Certificates** and toggle it ON
+   - Scroll to **HTTPS Certificates** → toggle **ON**
+
+**The mobile links for this client will be:**
+```
+Cashier: https://[machine-name].[tailnet].ts.net/cashier.html
+Owner:   https://[machine-name].[tailnet].ts.net/owner.html
+```
+
+> **To get the URL any time later**, run on the shop PC:
+> ```powershell
+> & "C:\Program Files\Tailscale\tailscale.exe" serve status
+> ```
+
+> **`tailscale serve` persists across reboots** — you only run it once per PC.
 
 ---
 
 ## Step 7 — Set Up Staff Tailscale Access
 
-Create **one Tailscale account** for the shop. The owner manages it.
-Staff devices join using a **pre-auth key** — they never need the account
-password, and removing a leaving employee takes 30 seconds.
-
-**Create the Tailscale account:**
-1. Go to **https://tailscale.com** → Sign up
-2. Use an email the owner controls (e.g. `shopname.pos@gmail.com`)
-3. This single account covers the shop PC + owner phone + all staff phones
+One Tailscale account for the whole shop. Staff devices join using a
+**pre-auth key** — they never need the account password, and removing
+a leaving employee takes 30 seconds.
 
 **Generate a reusable pre-auth key:**
 1. Go to **https://login.tailscale.com/admin/settings/keys**
@@ -131,9 +143,13 @@ password, and removing a leaving employee takes 30 seconds.
 3. Set options:
    - ✅ **Reusable** — same key works for every employee phone
    - ✅ **Ephemeral** — device auto-removes after long inactivity
-   - Expiry: **90 days** (maximum on free plan — existing devices stay connected after expiry, only new devices need a fresh key)
-4. Copy the key — it looks like `tskey-auth-kXXXXXXXXX`
-5. Save it — use this for every new employee phone
+   - Expiry: **90 days** (maximum on free plan)
+   - Tags: leave empty
+4. Click **Generate key** and copy it — looks like `tskey-auth-kXXXXXXXXX`
+5. Save it securely — use this for every new employee phone
+
+> Existing connected devices are **not** affected when the key expires.
+> You only need a new key when adding a new device after expiry.
 
 ---
 
@@ -152,49 +168,37 @@ The pre-auth key option is in the **browser sign-in page**, not the app UI.
 
 > **When an employee leaves:**
 > Go to **https://login.tailscale.com/admin/machines** →
-> find their device → click **Remove**.
+> find their device by name → click **Remove**.
 > Their access ends in seconds. No password change. Everyone else stays connected.
 
-**Owner's phone:** sign in normally with the account email and password.
+**Owner's phone:** sign in normally with the account email and password
+(not the pre-auth key) for full account access.
+
+---
+
 ## Step 9 — Install the Cashier PWA on Staff Phones
 
-The HTTPS domain from Step 6 will be:
-```
-https://[machine-name].[tailnet].ts.net
-```
-For example: `https://shop-pc.tailcde656.ts.net`
-
-**On each cashier's phone (Android — Chrome):**
-1. Make sure Tailscale is connected (green icon)
-2. Open Chrome and go to:
+1. Make sure Tailscale is connected on the phone (green icon)
+2. Open **Chrome** (Android) or **Safari** (iPhone) and go to:
    ```
-   https://[machine-name].ts.net/cashier.html
+   https://[machine-name].[tailnet].ts.net/cashier.html
    ```
 3. Log in with the employee's username and password
-4. Tap Chrome menu **⋮ → Add to Home Screen**
-5. Confirm — the **Cashier** app icon appears on the home screen
-
-**On iPhone (Safari):**
-1. Open Safari and go to the same URL
-2. Tap the **Share** button (box with arrow)
-3. Scroll down → **Add to Home Screen** → Add
+4. **Android:** Chrome shows an install banner, or tap ⋮ → **Add to Home Screen**
+5. **iPhone:** Tap the Share button → **Add to Home Screen** → Add
+6. The **Cashier** app icon appears on the home screen
 
 ---
 
 ## Step 10 — Install the Owner Dashboard PWA
 
-**On the owner's phone:**
-1. Install Tailscale and sign in with the account **email and password**
-   (owner uses normal sign-in, not the pre-auth key)
-2. Open Chrome/Safari and go to:
+1. Connect owner's phone to Tailscale (sign in with account credentials)
+2. Open **Chrome** / **Safari** and go to:
    ```
-   https://[machine-name].ts.net/owner.html
+   https://[machine-name].[tailnet].ts.net/owner.html
    ```
 3. Log in with the **admin** account
 4. Add to Home Screen as **Owner**
-
-The owner dashboard shows live sales, alerts, staff performance, P&L,
-and price controls — admin access only.
 
 ---
 
@@ -202,73 +206,83 @@ and price controls — admin access only.
 
 Before leaving the client, verify:
 
-- [ ] Desktop app opens and shows the correct company name/logo
-- [ ] Can add a product and set stock
-- [ ] Can create a receipt and print it
+- [ ] Desktop app opens showing correct company name and logo
+- [ ] Can add a product and set stock quantity
+- [ ] Can create a receipt on the desktop — appears in Receipt History
 - [ ] Cashier page loads on a staff phone with correct branding
 - [ ] A test sale from the cashier page appears in desktop Receipt History
-- [ ] Owner dashboard shows the test sale
-- [ ] Removing and re-adding a Tailscale device works (test with one phone)
+- [ ] Owner dashboard shows the test sale on the phone
+- [ ] Tailscale URL works with the app running, fails when app is closed (expected)
 
 ---
 
-## Handover Checklist — Leave With the Client
+## Handover — Leave This With the Client
 
-Print or send this to the shop owner after setup:
+Fill in and print/send to the shop owner after setup:
 
-| Item | Details |
+| Item | Value |
 |---|---|
-| Desktop app URL | Installed on shop PC |
+| Desktop shortcut | C F Trading ENT POS (desktop / Start Menu) |
 | Admin username | `admin` |
 | Admin password | *(set in Step 1)* |
-| Cashier page | `https://[name].ts.net/cashier.html` |
-| Owner page | `https://[name].ts.net/owner.html` |
+| Cashier page URL | `https://[machine-name].[tailnet].ts.net/cashier.html` |
+| Owner page URL | `https://[machine-name].[tailnet].ts.net/owner.html` |
 | Tailscale account | *(client's email)* |
-| Tailscale password | *(owner keeps this)* |
-| Tailscale account | `shopname.pos@gmail.com` |
-| Tailscale password | *(owner keeps this)* |
+| Tailscale password | *(owner keeps this — do not share)* |
 | Staff pre-auth key | `tskey-auth-kXXXXXXXXX` |
 | Tailscale admin | `https://login.tailscale.com/admin/machines` |
+| Data folder | `%APPDATA%\C F Trading ENT POS\` |
+
+> **Important for the owner:**
+> The desktop app must be running on the shop PC for mobile access to work.
+> Keep the shop PC on during business hours with the app always open.
 
 ---
 
 ## Common Issues
 
-**"Connection error" on the cashier page**
-- Check Tailscale is connected on the phone (green icon)
+**"Not Found" or "404" on the mobile URL**
+- Make sure the **C F Trading ENT POS** desktop app is running on the shop PC
+- The app must be open — it runs the server. Closed app = dead URL
+
+**"Connection error" on the cashier/owner page**
+- Check Tailscale is connected on the phone (green icon in the Tailscale app)
 - Check the desktop app is running on the shop PC
-- Verify the URL is correct
 
 **"Session expired" on cashier page**
-- Sessions last 8 hours — normal after a full day if the app was idle
+- Sessions last 8 hours — normal after a full day
 - Just log in again
 
-**New employee phone won't connect**
-- Follow Step 8 exactly — the auth key option is in the **browser page** that opens, not the app itself
-- Make sure Tailscale is installed and the key is pasted correctly
+**Can't find FIRST_RUN_PASSWORD.txt**
+- Navigate to `%APPDATA%\C F Trading ENT POS\` in File Explorer
+- If the file is not there, the password was already changed or the admin
+  already existed — contact the developer to reset
+
+**New employee phone won't connect via Tailscale**
+- Follow Step 8 exactly — the auth key option is in the **browser page**
+  that opens, not the Tailscale app itself
+- Scroll to the bottom of the browser page to find "Sign in with auth key"
 
 **Employee left — revoke access**
 - Go to `https://login.tailscale.com/admin/machines`
 - Find their device by name → click **Remove**
-- Their access ends in seconds — no password change, no effect on others
+- Access ends in seconds — no password change, no effect on others
 
-**Price changed on desktop but not on cashier page**
+**Price changed on desktop not showing on cashier page**
 - The cashier page refreshes stock after each sale
-- Pull-to-refresh or reload the page to see the latest prices
+- Pull-to-refresh or reload the page to see latest prices immediately
 
-**Shop PC IP changed and local access broke**
-- Use the Tailscale HTTPS URL instead — it always works regardless of local IP
-- Or set a static local IP in the router admin panel
+**Tailscale URL changed / stopped working**
+- Run on the shop PC: `& "C:\Program Files\Tailscale\tailscale.exe" serve status`
+- If serve is not running, re-run: `& "C:\Program Files\Tailscale\tailscale.exe" serve --bg 8000`
 
 ---
 
-## Support Contact
+## Support
 
-For technical issues with the POS system, contact:
-
-**Developer:** Ahmed Manuel Boateng  
+**Developer:** Ahmed Manuel Boateng
 **GitHub:** https://github.com/shadow-hunter24/SHELFSENSE-POS
 
 ---
 
-*C F Trading ENT POS v1.1.0*
+*C F Trading ENT POS v1.2.1*
