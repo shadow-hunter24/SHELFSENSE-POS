@@ -1,0 +1,10 @@
+{
+  "_comment": "C F Trading ENT POS — License file. Hosted on GitHub Gist. Edit this file to activate/deactivate clients.",
+  "_instructions": "Set active:false to suspend a client. Set active:true to reactivate. The app checks this on every startup.",
+  "clients": {
+    "dev": {
+      "active": true,
+      "name": "Developer (always active)"
+    }
+  }
+}

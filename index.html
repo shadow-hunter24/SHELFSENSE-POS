@@ -433,6 +433,23 @@
       letter-spacing: 0.3px;
     }
 
+    /* ── License locked screen ───────────────────────────────── */
+    #license-screen {
+      position: fixed; inset: 0; z-index: 99999;
+      background: #0f172a; color: #f1f5f9;
+      display: none; align-items: center; justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    #license-screen.show { display: flex; }
+    .license-card {
+      background: #1e293b; border: 2px solid #ef4444;
+      border-radius: 20px; padding: 40px 32px;
+      max-width: 400px; width: 90%; text-align: center;
+    }
+    .license-card h2 { color: #ef4444; font-size: 22px; margin-bottom: 10px; }
+    .license-card p  { color: #94a3b8; font-size: 14px; line-height: 1.6; margin-bottom: 8px; }
+    .license-card .dev-contact { color: #f1f5f9; font-weight: 700; font-size: 15px; }
+
     /* ── Product Grid ─────────────────────────────────────────── */
     .pgrid-btn {
       display: flex; flex-direction: column; align-items: center;
@@ -463,6 +480,17 @@
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <div id="aria-live-status" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
   <div class="toast-container-fixed" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- License locked screen — shown when subscription is inactive -->
+  <div id="license-screen" role="alertdialog" aria-modal="true" aria-label="System suspended">
+    <div class="license-card">
+      <div style="font-size:52px;margin-bottom:12px;">🔒</div>
+      <h2>System Suspended</h2>
+      <p>Your subscription is currently inactive.<br>Please contact your developer to reactivate.</p>
+      <p class="dev-contact">Ahmed Manuel Boateng</p>
+      <p style="color:#64748b;font-size:12px;margin-top:16px;">C F Trading ENT POS</p>
+    </div>
+  </div>
   <!-- Login Screen -->
   <div id="login-screen" class="login-body">
     <div class="login-card">
@@ -3683,6 +3711,28 @@
     //<![CDATA[
     /* eslint-disable */
     /* stylelint-disable */
+
+
+    // ── License check ─────────────────────────────────────────────────
+    // Runs on every startup. Checks api/license.php which fetches the
+    // GitHub Gist and caches the result. If inactive: shows locked screen.
+    // 3-day grace period if server is unreachable.
+    async function checkLicense() {
+      try {
+        const res = await fetch('api/license.php', { credentials: 'same-origin' });
+        if (!res.ok) return; // server error — allow
+        const d = await res.json();
+        if (d.active === false) {
+          document.getElementById('license-screen').classList.add('show');
+          // Block everything behind it
+          document.getElementById('login-screen').style.display    = 'none';
+          document.getElementById('dashboard-screen').style.display = 'none';
+        }
+      } catch(e) {
+        // Network error — allow (grace period handled server-side)
+      }
+    }
+    checkLicense();
 
     // --- Activity Logger (business actions only; no field-level surveillance) -
     const AppLogger = {

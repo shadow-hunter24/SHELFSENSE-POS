@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -156,6 +156,17 @@
   </style>
 </head>
 <body>
+
+<!-- ── LICENSE LOCKED ──────────────────────────────────────────── -->
+<div id="license-screen" style="display:none;position:fixed;inset:0;z-index:99999;background:#0f172a;align-items:center;justify-content:center;font-family:'Segoe UI',sans-serif;" role="alertdialog" aria-modal="true">
+  <div style="background:#1e293b;border:2px solid #ef4444;border-radius:20px;padding:40px 32px;max-width:360px;width:90%;text-align:center;">
+    <div style="font-size:52px;margin-bottom:12px;">🔒</div>
+    <h2 style="color:#ef4444;font-size:22px;margin-bottom:10px;">System Suspended</h2>
+    <p style="color:#94a3b8;font-size:14px;line-height:1.6;margin-bottom:8px;">Your subscription is currently inactive.<br>Please contact your developer to reactivate.</p>
+    <p style="color:#f1f5f9;font-weight:700;font-size:15px;">Ahmed Manuel Boateng</p>
+    <p style="color:#64748b;font-size:12px;margin-top:16px;">C F Trading ENT POS</p>
+  </div>
+</div>
 
 <!-- ── LOGIN ─────────────────────────────────────────────────── -->
 <div id="login-screen" class="login-screen">
@@ -958,6 +969,18 @@ function switchTab(tab) {
 
 // ── Bootstrap ─────────────────────────────────────────────────
 (async () => {
+  // License check -- runs first
+  try {
+    const lr = await fetch('api/license.php', { credentials: 'same-origin' });
+    if (lr.ok) {
+      const ld = await lr.json();
+      if (ld.active === false) {
+        document.getElementById('license-screen').style.display = 'flex';
+        return;
+      }
+    }
+  } catch(e) {}
+
   // Register the service worker for PWA install (only works over HTTPS
   // or localhost — silently no-ops on plain http, which is fine)
   if ('serviceWorker' in navigator) {
