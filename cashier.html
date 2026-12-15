@@ -967,19 +967,26 @@ function switchTab(tab) {
   if (tab === 'history') loadHistory();
 }
 
-// ── Bootstrap ─────────────────────────────────────────────────
-(async () => {
-  // License check -- runs first
+// -- License check --------------------------------------------------
+async function checkLicense() {
   try {
-    const lr = await fetch('api/license.php', { credentials: 'same-origin' });
-    if (lr.ok) {
-      const ld = await lr.json();
-      if (ld.active === false) {
-        document.getElementById('license-screen').style.display = 'flex';
-        return;
-      }
+    const res = await fetch('api/license.php', { credentials: 'same-origin' });
+    if (!res.ok) return true;
+    const d = await res.json();
+    if (d.active === false) {
+      document.getElementById('license-screen').style.display = 'flex';
+      return false;
     }
-  } catch(e) {}
+    return true;
+  } catch(e) { return true; }
+}
+
+// -- Bootstrap -------------------------------------------------------
+(async () => {
+  // License check -- await before anything else
+  const licOk = await checkLicense();
+  if (!licOk) return;
+  setInterval(checkLicense, 5 * 60 * 1000);
 
   // Register the service worker for PWA install (only works over HTTPS
   // or localhost — silently no-ops on plain http, which is fine)

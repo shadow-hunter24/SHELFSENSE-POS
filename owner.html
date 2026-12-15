@@ -902,6 +902,19 @@ const style = document.createElement('style');
 style.textContent = `@keyframes slideDown{from{opacity:0;transform:translateX(-50%) translateY(-20px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}`;
 document.head.appendChild(style);
 
+async function checkLicense() {
+  try {
+    const res = await fetch('api/license.php', { credentials: 'same-origin' });
+    if (!res.ok) return true;
+    const d = await res.json();
+    if (d.active === false) {
+      document.getElementById('license-screen').style.display = 'flex';
+      return false;
+    }
+    return true;
+  } catch(e) { return true; }
+}
+
 // Check if already logged in on page load
 (async ()=>{
   // Register service worker for PWA install
@@ -909,17 +922,11 @@ document.head.appendChild(style);
     navigator.serviceWorker.register('sw-owner.js').catch(() => {});
   }
 
-  // License check -- runs first
-  try {
-    const lr = await fetch('api/license.php', { credentials: 'same-origin' });
-    if (lr.ok) {
-      const ld = await lr.json();
-      if (ld.active === false) {
-        document.getElementById('license-screen').style.display = 'flex';
-        return;
-      }
-    }
-  } catch(e) {}
+
+  // License check -- await before anything else
+  const licOk = await checkLicense();
+  if (!licOk) return;
+  setInterval(checkLicense, 5 * 60 * 1000);
 
   // ── 1. Load branding before anything else ─────────────────
   try {

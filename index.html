@@ -3714,25 +3714,24 @@
 
 
     // ── License check ─────────────────────────────────────────────────
-    // Runs on every startup. Checks api/license.php which fetches the
-    // GitHub Gist and caches the result. If inactive: shows locked screen.
-    // 3-day grace period if server is unreachable.
+    // Runs on startup, then every 5 minutes. If inactive at any point:
+    // shows locked screen immediately — works even when app is already open.
     async function checkLicense() {
       try {
         const res = await fetch('api/license.php', { credentials: 'same-origin' });
-        if (!res.ok) return; // server error — allow
+        if (!res.ok) return true; // server error — allow
         const d = await res.json();
         if (d.active === false) {
           document.getElementById('license-screen').classList.add('show');
-          // Block everything behind it
           document.getElementById('login-screen').style.display    = 'none';
           document.getElementById('dashboard-screen').style.display = 'none';
+          return false;
         }
+        return true;
       } catch(e) {
-        // Network error — allow (grace period handled server-side)
+        return true; // network error — grace handled server-side
       }
     }
-    checkLicense();
 
     // --- Activity Logger (business actions only; no field-level surveillance) -
     const AppLogger = {
@@ -8612,7 +8611,7 @@
     }
 
     // Event listeners
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', async function() {
       initializeDesktopApp();
 
       // Simple, non-intrusive fix for Electron focus issues
@@ -8642,8 +8641,15 @@
         console.log('Electron input fix applied');
       }
       
+      // License check — must pass before authentication
+      const licenseOk = await checkLicense();
+      if (!licenseOk) return; // locked — stop here
+
       // Check authentication on page load
       checkAuth();
+
+      // Poll license every 5 minutes — locks immediately if deactivated while app is open
+      setInterval(checkLicense, 5 * 60 * 1000);
       
       // Add lazy loading for analytics tabs
       // Use mousedown instead of relying solely on Bootstrap click (fixes Electron tab switching delay)
