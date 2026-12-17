@@ -311,6 +311,122 @@ Paste `%APPDATA%\C F Trading ENT POS\` into Windows File Explorer address bar.
 
 ---
 
+## 4. Installer Password Protection (NSIS Wrapper)
+
+### What it does
+The setup installer (`C F Trading ENT POS-Setup-X.X.X.exe`) requires a
+**password before installation begins**. This prevents anyone from installing
+the system without authorisation from you (the developer/vendor). Only
+clients who have paid and been given the password can install it.
+
+### How it works
+
+The build produces **two layers**:
+
+```
+build-protected.bat
+  │
+  ├── Step 1: electron-builder → dist/internal/setup-core.exe
+  │            (the real NSIS installer — no password)
+  │
+  ├── Step 2: electron-builder → dist/C F Trading ENT POS-Portable-X.X.X.exe
+  │
+  └── Step 3: NSIS (launcher.nsi) wraps setup-core.exe
+               → dist/C F Trading ENT POS-Setup-X.X.X.exe
+                  (password-gated launcher — what you give to clients)
+```
+
+The final `Setup-X.X.X.exe` is NOT the real installer. It is a small NSIS
+launcher that:
+1. Shows a password dialog
+2. If correct → extracts `setup-core.exe` to `%TEMP%` and launches it
+3. If wrong → shows error, retries or quits
+
+### The password
+Defined in `desktop/launcher.nsi`:
+
+```nsi
+Function PasswordPageLeave
+  ${NSD_GetText} $pwdCtrl $pwdValue
+
+  ${If} $pwdValue != "tHeAnGrYmAn@#$$2910"
+    MessageBox MB_RETRYCANCEL|MB_ICONSTOP \
+      "Incorrect password. Please contact your software vendor." \
+      IDRETRY retry IDCANCEL cancel
+    cancel:
+      Quit
+    retry:
+      SendMessage $HWNDPARENT 0x408 -1 0
+  ${EndIf}
+FunctionEnd
+```
+
+**Current password:** `tHeAnGrYmAn@#$$2910`
+
+> ⚠️ Keep this password private. Do not commit it to a public repository.
+> Only share it with paying clients at time of installation.
+
+### Changing the password
+
+1. Open `desktop/launcher.nsi`
+2. Find the line:
+   ```nsi
+   ${If} $pwdValue != "tHeAnGrYmAn@#$$2910"
+   ```
+3. Replace the password string with your new password
+4. Note: `$$` in NSIS is an escaped `$` — if your password contains `$`,
+   double it. All other characters are literal.
+5. Rebuild the installer — the new password takes effect immediately
+
+### Files involved
+| File | Purpose |
+|---|---|
+| `desktop/launcher.nsi` | NSIS script — password check + wrapper logic |
+| `desktop/build-protected.bat` | Runs all 4 build steps in sequence |
+| `desktop/vc_redist.x64.exe` | VC++ runtime bundled into the setup file |
+
+### Build steps (build-protected.bat)
+```
+Step 0: Check for / download vc_redist.x64.exe (VC++ runtime)
+Step 1: electron-builder --win nsis   → dist/internal/setup-core.exe
+Step 2: electron-builder --win portable → dist/internal/*Portable*.exe
+Step 3: makensis launcher.nsi         → dist/Setup-X.X.X.exe  (password-gated)
+Step 4: Clean up dist/internal/       (remove intermediate files)
+```
+
+The portable build (`*Portable*.exe`) has **no password** — it runs directly
+without installation. Only share the portable with trusted parties or use
+it for your own testing.
+
+### NSIS requirement
+NSIS must be installed on the build PC:
+- Download from **nsis.sourceforge.io**
+- Default install path: `C:\Program Files (x86)\NSIS\`
+- `build-protected.bat` auto-detects the NSIS path
+
+### What the client sees
+When they run the Setup file:
+
+```
+┌─────────────────────────────────────────────┐
+│  C F Trading ENT POS                        │
+│                                             │
+│  This is licensed software. Enter the       │
+│  installation password provided by your     │
+│  vendor to continue.                        │
+│                                             │
+│  Installation Password: [____________] [👁] │
+│                         [ ] Show password   │
+│                                             │
+│  [Next >]                                   │
+└─────────────────────────────────────────────┘
+```
+
+Wrong password → "Incorrect password. Please contact your software vendor."
+They can retry or cancel.
+
+---
+
 ## Quick Reference
 
 ### Activate / deactivate a client
