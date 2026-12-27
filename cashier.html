@@ -229,7 +229,7 @@
                oninput="filterProducts()">
       </div>
     </div>
-    <div class="cat-scroll" id="cat-scroll" role="tablist" aria-label="Product categories"></div>
+    <div class="cat-scroll" id="cat-scroll" role="tablist" aria-label="Product categories" style="display:none"></div>
     <div class="product-grid" id="prod-grid" role="list">
       <div class="spinner"><i class="bi bi-hourglass-split"></i>Loading products…</div>
     </div>
@@ -572,8 +572,7 @@ function filterProducts() {
 
 function renderGrid() {
   const q   = document.getElementById('prod-search').value.toLowerCase().trim();
-  let items = activeCategory === 'all' ? allProducts
-            : allProducts.filter(p => p.name.toLowerCase().startsWith(activeCategory));
+  let items = allProducts;
   if (q) items = items.filter(p => p.name.toLowerCase().includes(q) || (p.sku||'').toLowerCase().includes(q));
 
   const el = document.getElementById('prod-grid');
