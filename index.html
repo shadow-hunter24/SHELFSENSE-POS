@@ -4003,11 +4003,11 @@
     }
 
     function formatDate(dateString) {
-      return new Date(dateString).toLocaleDateString();
+      return new Date(dateString.replace(' ','T')).toLocaleDateString();
     }
 
     function formatDateTime(dateString) {
-      const date = new Date(dateString);
+      const date = new Date(dateString.replace(' ','T'));
       return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
     }
 

@@ -286,7 +286,7 @@ const API = 'api/owner-dashboard.php';
 let currentTab = 'dashboard';
 
 function fmt(n){ return 'GH₵'+parseFloat(n||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
-function fmtDate(s){ return s ? new Date(s).toLocaleString('en-GH',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : ''; }
+function fmtDate(s){ return s ? new Date(s.replace(' ','T')).toLocaleString('en-GH',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : ''; }
 function trend(a,b){ if(!b||b==0)return ''; const p=((a-b)/b*100).toFixed(1); return p>0?`<span class="trend-up">▲${p}%</span>`:p<0?`<span class="trend-down">▼${Math.abs(p)}%</span>`:`<span class="trend-flat">=same</span>`; }
 
 // ── Toast ─────────────────────────────────────────────────────────
