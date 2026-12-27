@@ -26,6 +26,6 @@ $DB_CONFIG = [
 $LICENSE_CONFIG = [
     'client_id'   => 'test-client',
     'gist_url'    => 'https://gist.githubusercontent.com/shadow-hunter24/1fd75b1595996b2413cf3ff21552be43/raw/license.json',
-    'cache_hours' => 1,     // re-check the gist every 1 hour when online
+    'cache_hours' => 0,     // always fetch live from gist on every request
     'grace_hours' => 72,    // keep working for 3 days if server unreachable
 ];
