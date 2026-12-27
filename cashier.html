@@ -188,6 +188,11 @@
       </button>
     </div>
 
+    <div style="display:flex;align-items:center;gap:8px;margin:8px 0 2px;" id="remember-row-cashier">
+      <input type="checkbox" id="remember-cashier" style="width:17px;height:17px;accent-color:var(--accent,#3b82f6);cursor:pointer;flex-shrink:0;">
+      <label for="remember-cashier" style="font-size:13px;color:#94a3b8;cursor:pointer;user-select:none;">Remember me</label>
+    </div>
+
     <div class="err-text" id="l-err" role="alert" aria-live="polite"></div>
     <button class="btn-login" id="login-btn" onclick="doLogin()">
       <i class="bi bi-box-arrow-in-right"></i> Sign In
@@ -468,6 +473,12 @@ async function doLogin() {
     btn.disabled = false;
     btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> Sign In';
     showApp();
+    const rememberCashier = document.getElementById('remember-cashier').checked;
+    if (rememberCashier) {
+      localStorage.setItem('shelfsense_cashier_remember', JSON.stringify({ username, password }));
+    } else {
+      localStorage.removeItem('shelfsense_cashier_remember');
+    }
   } catch(e) {
     errEl.textContent = 'Connection error — make sure you are on the same Wi-Fi or Tailscale.';
     btn.disabled = false;
@@ -1007,6 +1018,18 @@ async function checkLicense() {
     }
   } catch(e) { showLogin(); }
 })();
+
+function prefillCashierRemember() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('shelfsense_cashier_remember') || 'null');
+    if (saved && saved.username && saved.password) {
+      document.getElementById('l-user').value = saved.username;
+      document.getElementById('l-pass').value = saved.password;
+      document.getElementById('remember-cashier').checked = true;
+    }
+  } catch(e) {}
+}
+document.addEventListener('DOMContentLoaded', prefillCashierRemember);
 </script>
 </body>
 </html>

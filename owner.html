@@ -83,6 +83,10 @@
         <i class="bi bi-eye" id="owner-pw-eye"></i>
       </button>
     </div>
+    <div style="display:flex;align-items:center;gap:8px;margin:8px 0 2px;" id="remember-row-owner">
+      <input type="checkbox" id="remember-owner" style="width:17px;height:17px;accent-color:#3b82f6;cursor:pointer;flex-shrink:0;">
+      <label for="remember-owner" style="font-size:13px;color:#94a3b8;cursor:pointer;user-select:none;">Remember me</label>
+    </div>
     <div id="pin-error" style="color:#ef4444;font-size:12px;margin:8px 0;min-height:16px;" role="alert" aria-live="polite"></div>
     <button class="btn-dark-primary mt-2" id="owner-login-btn" onclick="doLogin()">
       <i class="bi bi-unlock"></i> Sign In
@@ -408,6 +412,12 @@ async function doLogin(){
     if(d.csrf_token) ownerCsrfToken = d.csrf_token;
     btn.disabled = false;
     btn.innerHTML = '<i class="bi bi-unlock"></i> Sign In';
+    const rememberOwner = document.getElementById('remember-owner').checked;
+    if (rememberOwner) {
+      localStorage.setItem('shelfsense_owner_remember', JSON.stringify({ username, password }));
+    } else {
+      localStorage.removeItem('shelfsense_owner_remember');
+    }
     document.getElementById('pin-screen').style.display='none';
     document.getElementById('app').style.display='block';
     loadCurrentTab();
@@ -979,6 +989,18 @@ function startPollingOnce(){
   setInterval(pollForNewSales, 30000);
   setTimeout(pollForNewSales, 2000);
 }
+
+function prefillOwnerRemember() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('shelfsense_owner_remember') || 'null');
+    if (saved && saved.username && saved.password) {
+      document.getElementById('login-username').value = saved.username;
+      document.getElementById('login-password').value = saved.password;
+      document.getElementById('remember-owner').checked = true;
+    }
+  } catch(e) {}
+}
+document.addEventListener('DOMContentLoaded', prefillOwnerRemember);
 </script>
 </body>
 </html>
