@@ -45,6 +45,8 @@
     .input-dark:focus{border-color:#3b82f6;outline:none;}
     .live-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;animation:pulse 1.5s infinite;}
     @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+    .sales-toggle{display:flex;gap:6px;margin-bottom:14px;}
+    .sales-toggle button{flex:1;border:none;color:white;border-radius:8px;padding:9px 0;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s;}
   </style>
 </head>
 <body>
@@ -126,8 +128,15 @@
 
   <div style="padding:14px;max-width:600px;margin:0 auto;">
 
-    <!-- ── TAB: OVERVIEW ── -->
-    <div id="tab-overview" class="tab-content-owner active">
+    <!-- ── TAB: DASHBOARD (Overview + Alerts) ── -->
+    <div id="tab-dashboard" class="tab-content-owner active">
+
+      <!-- Alerts section at top -->
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div style="font-size:13px;"><span class="live-dot"></span> <strong>Live Alerts</strong></div>
+        <button class="btn-sm-dark" onclick="loadAlerts()"><i class="bi bi-arrow-clockwise"></i></button>
+      </div>
+      <div id="alerts-list"></div>
 
       <!-- Today Snapshot -->
       <div class="row g-2 mb-2">
@@ -199,49 +208,43 @@
       </div>
     </div>
 
-    <!-- ── TAB: LIVE RECEIPTS ── -->
-    <div id="tab-live" class="tab-content-owner">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <div style="font-size:13px;"><span class="live-dot"></span> <strong>Live Receipt Feed</strong></div>
-        <button class="btn-sm-dark" onclick="loadLiveReceipts()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+    <!-- ── TAB: SALES (Live + P&L) ── -->
+    <div id="tab-sales" class="tab-content-owner">
+      <!-- Pill toggle -->
+      <div class="sales-toggle">
+        <button id="sales-btn-live" style="background:#3b82f6;" onclick="salesToggle('live')">Live Feed</button>
+        <button id="sales-btn-pnl" style="background:#334155;" onclick="salesToggle('pnl')">P&L Report</button>
       </div>
-      <div id="live-receipts-list"></div>
+
+      <!-- Sub-view: Live -->
+      <div id="sales-view-live">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div style="font-size:13px;"><span class="live-dot"></span> <strong>Live Receipt Feed</strong></div>
+          <button class="btn-sm-dark" onclick="loadLiveReceipts()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+        </div>
+        <div id="live-receipts-list"></div>
+      </div>
+
+      <!-- Sub-view: P&L -->
+      <div id="sales-view-pnl" style="display:none;">
+        <div class="d-flex gap-2 mb-3 align-items-center">
+          <input type="date" id="pnl-date" class="input-dark" style="flex:1;" onchange="loadPnl()">
+          <button class="btn-sm-dark" onclick="loadPnl()"><i class="bi bi-search"></i></button>
+        </div>
+        <div id="pnl-content"></div>
+      </div>
     </div>
 
-    <!-- ── TAB: P&L ── -->
-    <div id="tab-pnl" class="tab-content-owner">
-      <div class="d-flex gap-2 mb-3 align-items-center">
-        <input type="date" id="pnl-date" class="input-dark" style="flex:1;" onchange="loadPnl()">
-        <button class="btn-sm-dark" onclick="loadPnl()"><i class="bi bi-search"></i></button>
-      </div>
-      <div id="pnl-content"></div>
-    </div>
-
-    <!-- ── TAB: PRICE CONTROL ── -->
-    <div id="tab-prices" class="tab-content-owner">
+    <!-- ── TAB: STOCK & PRICES ── -->
+    <div id="tab-stock" class="tab-content-owner">
       <div class="mb-3">
         <input type="text" id="price-search" class="input-dark" placeholder="Search product..." oninput="searchProducts()">
       </div>
       <div id="price-list"></div>
     </div>
 
-    <!-- ── TAB: STAFF CONTROL ── -->
-    <div id="tab-staff" class="tab-content-owner">
-      <div class="section-title">Cashier Accounts</div>
-      <div id="staff-list"></div>
-    </div>
-
-    <!-- ── TAB: ALERTS ── -->
-    <div id="tab-alerts" class="tab-content-owner">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <div style="font-size:13px;"><span class="live-dot"></span> <strong>Live Alerts</strong></div>
-        <button class="btn-sm-dark" onclick="loadAlerts()"><i class="bi bi-arrow-clockwise"></i></button>
-      </div>
-      <div id="alerts-list"></div>
-    </div>
-
-    <!-- ── TAB: FINANCIAL ── -->
-    <div id="tab-financial" class="tab-content-owner">
+    <!-- ── TAB: TEAM & FINANCE ── -->
+    <div id="tab-team" class="tab-content-owner">
       <div class="section-title">Cash Reconciliation</div>
       <div id="cash-recon-content"></div>
 
@@ -253,32 +256,26 @@
         <input type="date" id="activity-date" class="input-dark" style="flex:1;" onchange="loadStaffActivity()">
       </div>
       <div id="staff-activity-content"></div>
+
+      <div class="section-title">Team</div>
+      <div id="staff-list"></div>
     </div>
 
   </div><!-- /container -->
 
   <!-- Bottom Nav -->
   <nav class="bottom-nav">
-    <button onclick="switchTab('overview')" id="nav-overview" class="active">
-      <i class="bi bi-speedometer2"></i><span>Overview</span>
+    <button onclick="switchTab('dashboard')" id="nav-dashboard" class="active">
+      <i class="bi bi-speedometer2"></i><span>Dashboard</span>
     </button>
-    <button onclick="switchTab('live')" id="nav-live">
-      <i class="bi bi-receipt"></i><span>Live</span>
+    <button onclick="switchTab('sales')" id="nav-sales">
+      <i class="bi bi-receipt"></i><span>Sales</span>
     </button>
-    <button onclick="switchTab('alerts')" id="nav-alerts">
-      <i class="bi bi-bell"></i><span>Alerts</span>
+    <button onclick="switchTab('stock')" id="nav-stock">
+      <i class="bi bi-tags"></i><span>Stock & Prices</span>
     </button>
-    <button onclick="switchTab('financial')" id="nav-financial">
-      <i class="bi bi-cash-coin"></i><span>Finance</span>
-    </button>
-    <button onclick="switchTab('pnl')" id="nav-pnl">
-      <i class="bi bi-graph-up"></i><span>P&L</span>
-    </button>
-    <button onclick="switchTab('prices')" id="nav-prices">
-      <i class="bi bi-tag"></i><span>Prices</span>
-    </button>
-    <button onclick="switchTab('staff')" id="nav-staff">
-      <i class="bi bi-people"></i><span>Staff</span>
+    <button onclick="switchTab('team')" id="nav-team">
+      <i class="bi bi-people"></i><span>Team & Finance</span>
     </button>
   </nav>
 </div>
@@ -286,7 +283,7 @@
 <script src="assets/js/bootstrap.bundle.min.js"></script>
 <script>
 const API = 'api/owner-dashboard.php';
-let currentTab = 'overview';
+let currentTab = 'dashboard';
 
 function fmt(n){ return 'GH₵'+parseFloat(n||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
 function fmtDate(s){ return s ? new Date(s).toLocaleString('en-GH',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : ''; }
@@ -448,13 +445,19 @@ function switchTab(tab){
 }
 
 function loadCurrentTab(){
-  if(currentTab==='overview') loadOverview();
-  else if(currentTab==='live') loadLiveReceipts();
-  else if(currentTab==='pnl') loadPnl();
-  else if(currentTab==='prices') searchProducts();
-  else if(currentTab==='staff') loadStaff();
-  else if(currentTab==='alerts') loadAlerts();
-  else if(currentTab==='financial') loadFinancial();
+  if(currentTab==='dashboard'){ loadOverview(); loadAlerts(); }
+  else if(currentTab==='sales') loadLiveReceipts();
+  else if(currentTab==='stock') searchProducts();
+  else if(currentTab==='team'){ loadFinancial(); loadStaff(); }
+}
+
+function salesToggle(view){
+  document.getElementById('sales-view-live').style.display = view==='live' ? 'block' : 'none';
+  document.getElementById('sales-view-pnl').style.display  = view==='pnl'  ? 'block' : 'none';
+  document.getElementById('sales-btn-live').style.background = view==='live' ? '#3b82f6' : '#334155';
+  document.getElementById('sales-btn-pnl').style.background  = view==='pnl'  ? '#3b82f6' : '#334155';
+  if(view==='pnl') loadPnl();
+  else loadLiveReceipts();
 }
 
 // ── OVERVIEW ─────────────────────────────────────────────────────
@@ -901,7 +904,7 @@ async function pollForNewSales(){
       // Refresh current tab data silently
       loadCurrentTab();
       // Update live badge on nav
-      const liveBtn = document.getElementById('nav-live');
+      const liveBtn = document.getElementById('nav-sales');
       if(liveBtn){ liveBtn.style.color='#22c55e'; setTimeout(()=>{ liveBtn.style.color=''; },3000); }
     }
   } catch(e){}
