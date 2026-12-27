@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Cashier POS</title>
-  <link rel="icon" type="image/x-icon" href="assets/cf-trading-ent.ico">
+  <link rel="icon" type="image/x-icon" href="assets/shelfsense.ico">
   <link rel="manifest" href="manifest-cashier.php">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta name="theme-color" content="#1e3c72">
@@ -164,16 +164,16 @@
     <h2 style="color:#ef4444;font-size:22px;margin-bottom:10px;">System Suspended</h2>
     <p style="color:#94a3b8;font-size:14px;line-height:1.6;margin-bottom:8px;">Your subscription is currently inactive.<br>Please contact your developer to reactivate.</p>
     <p style="color:#f1f5f9;font-weight:700;font-size:15px;">Ahmed Manuel Boateng</p>
-    <p style="color:#64748b;font-size:12px;margin-top:16px;">C F Trading ENT POS</p>
+    <p style="color:#64748b;font-size:12px;margin-top:16px;">ShelfSense POS</p>
   </div>
 </div>
 
 <!-- ── LOGIN ─────────────────────────────────────────────────── -->
 <div id="login-screen" class="login-screen">
   <div class="login-card">
-    <img id="login-logo" src="assets/cf-trading-ent-logo.jpeg" alt="Company Logo" class="login-logo"
+    <img id="login-logo" src="assets/shelfsense-logo.jpeg" alt="Company Logo" class="login-logo"
          onerror="this.style.display='none'">
-    <h2 class="login-company" id="login-company">C F Trading ENT</h2>
+    <h2 class="login-company" id="login-company">ShelfSense POS</h2>
     <p class="login-sub" id="login-sub">Cashier Sign In</p>
     <input type="text" id="l-user" class="inp" placeholder="Username"
            autocomplete="username" autocapitalize="none" autocorrect="off"
@@ -200,7 +200,7 @@
 
   <div class="top-bar" id="top-bar">
     <div class="top-bar-left">
-      <img id="topbar-logo" src="assets/cf-trading-ent-logo.jpeg" alt="" class="top-bar-logo"
+      <img id="topbar-logo" src="assets/shelfsense-logo.jpeg" alt="" class="top-bar-logo"
            onerror="this.style.display='none'">
       <h1 id="top-title">Products</h1>
     </div>
@@ -329,7 +329,7 @@ let unitGroups  = {};   // product_id -> [units]
 let cart        = [];   // lines: {id, unit_id, unitName, price, conv, qty}
 let activeCategory = 'all';
 let payMethod   = 'cash';
-let companyInfo = { name:'C F Trading ENT', subtitle:'POS & Inventory', location:'', phone:'', logo:'assets/cf-trading-ent-logo.jpeg' };
+let companyInfo = { name:'ShelfSense', subtitle:'POS & Inventory', location:'', phone:'', logo:'assets/shelfsense-logo.jpeg' };
 
 // ── Helpers ───────────────────────────────────────────────────
 const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

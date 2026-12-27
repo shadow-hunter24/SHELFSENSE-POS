@@ -4,9 +4,9 @@
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
 
-Name "C F Trading ENT POS"
-OutFile "dist\C F Trading ENT POS-Setup-1.2.1.exe"
-Icon "cf-trading-ent.ico"
+Name "ShelfSense POS"
+OutFile "dist\ShelfSense POS-Setup-1.2.1.exe"
+Icon "shelfsense.ico"
 RequestExecutionLevel admin
 ShowInstDetails show
 
@@ -19,7 +19,7 @@ Page custom PasswordPage PasswordPageLeave
 Page instfiles
 
 Section "-Install" SecCore
-  SetOutPath "$TEMP\CFTradingEntInstall"
+  SetOutPath "$TEMP\ShelfSensePOSInstall"
   File "dist\internal\setup-core.exe"
 
   ; ── Install Visual C++ 2015-2022 Redistributable (x64) if missing ──
@@ -30,15 +30,15 @@ Section "-Install" SecCore
   vcrt_missing:
     DetailPrint "Installing Microsoft Visual C++ 2015-2022 Redistributable (x64)..."
     File "vc_redist.x64.exe"
-    ExecWait '"$TEMP\CFTradingEntInstall\vc_redist.x64.exe" /install /quiet /norestart' $0
+    ExecWait '"$TEMP\ShelfSensePOSInstall\vc_redist.x64.exe" /install /quiet /norestart' $0
     DetailPrint "VC++ Redistributable install exit code: $0"
-    Delete "$TEMP\CFTradingEntInstall\vc_redist.x64.exe"
+    Delete "$TEMP\ShelfSensePOSInstall\vc_redist.x64.exe"
   vcrt_ok:
 
-  DetailPrint "Starting C F Trading ENT POS installation wizard..."
+  DetailPrint "Starting ShelfSense POS installation wizard..."
 
   ; ExecWait exits too early for electron-builder stubs — open the real installer UI
-  ExecShell "open" "$TEMP\CFTradingEntInstall\setup-core.exe" "" "SW_SHOW"
+  ExecShell "open" "$TEMP\ShelfSensePOSInstall\setup-core.exe" "" "SW_SHOW"
 
   Sleep 2000
 
@@ -47,8 +47,8 @@ Section "-Install" SecCore
     IDOK done
   done:
 
-  Delete "$TEMP\CFTradingEntInstall\setup-core.exe"
-  RMDir "$TEMP\CFTradingEntInstall"
+  Delete "$TEMP\ShelfSensePOSInstall\setup-core.exe"
+  RMDir "$TEMP\ShelfSensePOSInstall"
 SectionEnd
 
 Function PasswordPage

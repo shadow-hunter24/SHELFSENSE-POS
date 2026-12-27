@@ -331,13 +331,13 @@ function ensure_sqlite_initialized(PDO $pdo, string $dbFile): void {
     
     // Insert default company settings if they don't exist
     $defaultSettings = [
-        'company_name' => 'C F Trading ENT',
+        'company_name' => 'Your Business Name',
         'company_subtitle' => 'POS & Inventory',
         'company_location' => 'Location: Your Business Address',
         'company_phone' => 'TEL: Your Phone Number',
         'company_email' => '',
         'company_website' => '',
-        'company_logo' => 'assets/cf-trading-ent-logo.jpeg'
+        'company_logo' => 'assets/shelfsense-logo.jpeg'
     ];
     
     foreach ($defaultSettings as $key => $value) {
@@ -353,33 +353,9 @@ function ensure_sqlite_initialized(PDO $pdo, string $dbFile): void {
 }
 
 function migrate_branding_settings(PDO $pdo): void {
-    // Upgrade existing installs from ShelfSense / placeholder branding
-    $updates = [
-        'company_name' => [
-            'old' => ['Your Company Name', 'ShelfSense', 'ShelfSense POS'],
-            'new' => 'C F Trading ENT',
-        ],
-        'company_subtitle' => [
-            'old' => ['Business Description', 'Smart POS & Inventory System for Modern Retail'],
-            'new' => 'POS & Inventory',
-        ],
-        'company_logo' => [
-            'old' => ['assets/logo.png', 'assets/logo.ico', 'assets/C F Trading ENT.jpeg'],
-            'new' => 'assets/cf-trading-ent-logo.jpeg',
-        ],
-    ];
-
-    foreach ($updates as $key => $cfg) {
-        $placeholders = implode(',', array_fill(0, count($cfg['old']), '?'));
-        $sql = "UPDATE company_settings SET setting_value = ?, updated_at = CURRENT_TIMESTAMP
-                WHERE setting_key = ? AND setting_value IN ($placeholders)";
-        $params = array_merge([$cfg['new'], $key], $cfg['old']);
-        try {
-            $pdo->prepare($sql)->execute($params);
-        } catch (Exception $e) {
-            // Ignore migration errors on older schemas
-        }
-    }
+    // This function previously migrated C F Trading ENT branding.
+    // Now that ShelfSense POS is a generic product, company settings
+    // are set by each client via System Settings. No migration needed.
 }
 
 function seed_admin_if_missing(PDO $pdo): void {
@@ -401,7 +377,7 @@ function seed_admin_if_missing(PDO $pdo): void {
             mkdir($dataDir, 0700, true);
         }
         $setupFile = rtrim($dataDir, '/\\') . '/FIRST_RUN_PASSWORD.txt';
-        $setupNote  = "C F Trading ENT POS — First Run Setup\n";
+        $setupNote  = "ShelfSense POS — First Run Setup\n";
         $setupNote .= "======================================\n";
         $setupNote .= "Default admin credentials (change immediately after first login):\n\n";
         $setupNote .= "  Username : admin\n";

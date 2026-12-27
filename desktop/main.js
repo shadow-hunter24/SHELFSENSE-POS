@@ -47,7 +47,7 @@ if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
 
 function getLogFilePath() {
   const date = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-  return path.join(logDir, `cf-trading-ent-${date}.log`);
+  return path.join(logDir, `shelfsense-${date}.log`);
 }
 
 function writeLog(entry) {
@@ -69,7 +69,7 @@ ipcMain.handle('write-log', async (event, entry) => {
 ipcMain.handle('read-logs', async (event, date) => {
   try {
     const logFile = date 
-      ? path.join(logDir, `cf-trading-ent-${date}.log`)
+      ? path.join(logDir, `shelfsense-${date}.log`)
       : getLogFilePath();
     if (!fs.existsSync(logFile)) return [];
     const content = fs.readFileSync(logFile, 'utf8');
@@ -84,8 +84,8 @@ ipcMain.handle('get-log-dates', async () => {
   try {
     if (!fs.existsSync(logDir)) return [];
     const files = fs.readdirSync(logDir)
-      .filter(f => (f.startsWith('cf-trading-ent-') || f.startsWith('shelfsense-')) && f.endsWith('.log'))
-      .map(f => f.replace('cf-trading-ent-', '').replace('shelfsense-', '').replace('.log', ''))
+      .filter(f => (f.startsWith('shelfsense-') || f.startsWith('shelfsense-')) && f.endsWith('.log'))
+      .map(f => f.replace('shelfsense-', '').replace('shelfsense-', '').replace('.log', ''))
       .sort()
       .reverse(); // Most recent first
     return files;
@@ -113,7 +113,7 @@ ipcMain.handle('backup-database', async () => createDatabaseBackup('manual'));
 ipcMain.handle('list-database-backups', async () => ({
   ok: true,
   items: listDatabaseBackups(),
-  documentsFolder: path.join(app.getPath('documents'), 'C F Trading ENT POS', 'backups'),
+  documentsFolder: path.join(app.getPath('documents'), 'ShelfSense POS', 'backups'),
   userDataFolder: path.join(app.getPath('userData'), 'backups'),
   databasePath: activeDbPath,
 }));
@@ -122,7 +122,7 @@ ipcMain.handle('restore-database', async (_event, backupPath) => restoreDatabase
 
 ipcMain.handle('open-backup-folder', async () => {
   const { shell } = require('electron');
-  const folder = path.join(app.getPath('documents'), 'C F Trading ENT POS', 'backups');
+  const folder = path.join(app.getPath('documents'), 'ShelfSense POS', 'backups');
   if (!fs.existsSync(folder)) fs.mkdirSync(folder, { recursive: true });
   await shell.openPath(folder);
 });
@@ -153,13 +153,13 @@ ipcMain.handle('import-database', async () => {
 });
 
 function getAppIconPath() {
-  const iconName = 'cf-trading-ent.ico';
+  const iconName = 'shelfsense.ico';
   const unpackedIcon = path.join(process.resourcesPath, 'app.asar.unpacked', iconName);
   const candidates = [
     unpackedIcon,
     path.join(__dirname, iconName),
     path.join(process.resourcesPath, iconName),
-    path.join(__dirname, '..', 'assets', 'cf-trading-ent.ico'),
+    path.join(__dirname, '..', 'assets', 'shelfsense.ico'),
   ];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;
@@ -250,7 +250,7 @@ function buildPhpArgs(isDev) {
 // ─── Database backup & restore ───────────────────────────────────
 function getBackupDirectories() {
   const dirs = [
-    path.join(app.getPath('documents'), 'C F Trading ENT POS', 'backups'),
+    path.join(app.getPath('documents'), 'ShelfSense POS', 'backups'),
     path.join(app.getPath('userData'), 'backups'),
   ];
   for (const dir of dirs) {
@@ -779,7 +779,7 @@ function createTray() {
 
   try {
     appTray = new Tray(iconPath);
-    appTray.setToolTip('C F Trading ENT POS — Running');
+    appTray.setToolTip('ShelfSense POS — Running');
 
     const contextMenu = Menu.buildFromTemplate([
       {
@@ -827,7 +827,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 640,
     show: true,
-    title: 'C F Trading ENT POS',
+    title: 'ShelfSense POS',
     ...(windowIcon ? { icon: windowIcon } : {}),
     webPreferences: {
       nodeIntegration: false,
@@ -1037,9 +1037,9 @@ app.whenReady().then(() => {
 
   console.log('Electron app ready, starting PHP server...');
 
-  app.setName('C F Trading ENT POS');
+  app.setName('ShelfSense POS');
   if (process.platform === 'win32') {
-    app.setAppUserModelId('com.cftradingent.pos');
+    app.setAppUserModelId('com.shelfsense.pos');
   }
   
   // CRITICAL: Prevent system from throttling the app
@@ -1112,7 +1112,7 @@ app.whenReady().then(() => {
         {
           label: 'Open Backup Folder',
           click: async () => {
-            const folder = path.join(app.getPath('documents'), 'C F Trading ENT POS', 'backups');
+            const folder = path.join(app.getPath('documents'), 'ShelfSense POS', 'backups');
             if (!fs.existsSync(folder)) fs.mkdirSync(folder, { recursive: true });
             await require('electron').shell.openPath(folder);
           }
@@ -1125,7 +1125,7 @@ app.whenReady().then(() => {
             dialog.showMessageBox(mainWindow, {
               type: 'info',
               title: 'About C F Trading ENT POS',
-              message: 'C F Trading ENT POS',
+              message: 'ShelfSense POS',
               detail: 
                 `Version: ${app.getVersion()}\n\n` +
                 'Offline desktop POS & inventory system.\n\n' +

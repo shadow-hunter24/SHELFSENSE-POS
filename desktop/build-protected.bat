@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ========================================
-echo C F Trading ENT POS - Protected Installer
+echo ShelfSense POS - Protected Installer
 echo ========================================
 echo.
 
@@ -89,7 +89,7 @@ echo ========================================
 echo Build complete!
 echo ========================================
 echo.
-echo   dist\C F Trading ENT POS-Setup-1.2.1.exe  (password required, includes VC++ runtime)
-echo   dist\C F Trading ENT POS-Portable-1.2.1.exe
+echo   dist\ShelfSense POS-Setup-1.2.1.exe  (password required, includes VC++ runtime)
+echo   dist\ShelfSense POS-Portable-1.2.1.exe
 echo.
 endlocal

@@ -1,10 +1,10 @@
 {
-  "name": "cf-trading-ent-pos",
+  "name": "shelfsense-pos",
   "version": "1.2.1",
-  "description": "C F Trading ENT POS - Retail management system for stock, sales, and expiry tracking.",
+  "description": "ShelfSense POS - Smart retail management system for stock, sales, and expiry tracking.",
   "main": "main.js",
   "private": true,
-  "author": "C F Trading ENT",
+  "author": "ShelfSense POS",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder",
@@ -16,19 +16,19 @@
     "build-protected": "build-protected.bat"
   },
   "build": {
-    "appId": "com.cftradingent.pos",
-    "productName": "C F Trading ENT POS",
+    "appId": "com.shelfsense.pos",
+    "productName": "ShelfSense POS",
     "publish": {
       "provider": "github",
       "owner": "SHADOWHUNTER2910",
-      "repo": "C-F-TRADING-ENT",
+      "repo": "SHELFSENSE-POS",
       "private": false
     },
     "directories": {
       "output": "dist/internal"
     },
     "asarUnpack": [
-      "cf-trading-ent.ico"
+      "shelfsense.ico"
     ],
     "extraResources": [
       {
@@ -74,8 +74,8 @@
           ]
         }
       ],
-      "icon": "cf-trading-ent.ico",
-      "publisherName": "C F Trading ENT",
+      "icon": "shelfsense.ico",
+      "publisherName": "ShelfSense POS",
       "requestedExecutionLevel": "asInvoker"
     },
     "nsis": {
@@ -83,10 +83,10 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "C F Trading ENT POS",
-      "installerIcon": "cf-trading-ent.ico",
-      "uninstallerIcon": "cf-trading-ent.ico",
-      "installerHeaderIcon": "cf-trading-ent.ico",
+      "shortcutName": "ShelfSense POS",
+      "installerIcon": "shelfsense.ico",
+      "uninstallerIcon": "shelfsense.ico",
+      "installerHeaderIcon": "shelfsense.ico",
       "artifactName": "setup-core.${ext}",
       "deleteAppDataOnUninstall": false
     },
@@ -97,7 +97,7 @@
       "main.js",
       "preload.js",
       "package.json",
-      "cf-trading-ent.ico",
+      "shelfsense.ico",
       "node_modules/**/*"
     ],
     "fileAssociations": [
