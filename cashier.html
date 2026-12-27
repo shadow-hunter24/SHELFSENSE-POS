@@ -1265,7 +1265,7 @@ async function submitSale() {
     payment_reference: payMethod === 'mobile_money' ? (document.getElementById('momo-num').value.trim() || '') : '',
     cash_received:    cashRecv,
     change_given:     payMethod === 'cash' ? Math.max(0, cashRecv - sub) : 0,
-    // receipt_date omitted — let DB use CURRENT_TIMESTAMP for accurate time
+    receipt_datetime: new Date().toISOString().slice(0,19).replace('T',' '),
   };
 
   try {

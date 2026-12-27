@@ -27,6 +27,7 @@ try {
 
         // Receipt date â€” admins may backdate, everyone is blocked from future dates
         $submittedDate = trim((string)($data['receipt_date'] ?? ''));
+        $submittedDatetime = trim((string)($data['receipt_datetime'] ?? ''));
         $today = date('Y-m-d');
         $userRole = $_SESSION['role'] ?? 'user';
 
@@ -43,6 +44,9 @@ try {
             }
             // Use submitted date at start of that day (midnight)
             $created_at = $submittedDate . ' 00:00:00';
+        } elseif ($submittedDatetime !== '' && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $submittedDatetime)) {
+            // Full local datetime sent by client — use directly
+            $created_at = $submittedDatetime;
         } else {
             $created_at = null; // use DB default (CURRENT_TIMESTAMP)
         }
