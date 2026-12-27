@@ -18,12 +18,28 @@ function get_session_timeout_seconds(): int
     return SESSION_TIMEOUT_WEB_SECONDS;
 }
 
+/**
+ * Returns the session name to use based on the X-Session-Context request header.
+ * owner.html sends 'owner', cashier.html sends 'cashier'.
+ * This keeps the two sessions in separate cookies so they never overwrite each other.
+ */
+function get_session_name(): string
+{
+    $ctx = strtolower(trim($_SERVER['HTTP_X_SESSION_CONTEXT'] ?? ''));
+    if ($ctx === 'cashier') {
+        return 'CASHIERSESSID';
+    }
+    // Default to owner session for the owner page and any other caller
+    return 'OWNERSESSID';
+}
+
 function start_secure_session(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
 
+    session_name(get_session_name());
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',

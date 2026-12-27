@@ -341,7 +341,7 @@ async function api(action, opts){
   const method = ((opts && opts.method) || 'GET').toUpperCase();
   const mutating = !['GET','HEAD','OPTIONS'].includes(method);
   const headers = Object.assign(
-    {'Content-Type':'application/json'},
+    {'Content-Type':'application/json', 'X-Session-Context':'owner'},
     mutating && ownerCsrfToken ? {'X-CSRF-Token': ownerCsrfToken} : {},
     (opts && opts.headers) || {}
   );
@@ -351,11 +351,11 @@ async function api(action, opts){
   // On 403 (CSRF mismatch): refresh token and retry once
   if (res.status === 403 && mutating) {
     try {
-      const me = await fetch('api/me.php', {credentials:'same-origin'});
+      const me = await fetch('api/me.php', {credentials:'same-origin', headers:{'X-Session-Context':'owner'}});
       const md = await me.json();
       if (md && md.csrf_token) {
         ownerCsrfToken = md.csrf_token;
-        const retryHeaders = Object.assign({'Content-Type':'application/json'}, {'X-CSRF-Token': ownerCsrfToken}, (opts&&opts.headers)||{});
+        const retryHeaders = Object.assign({'Content-Type':'application/json'}, {'X-CSRF-Token': ownerCsrfToken, 'X-Session-Context':'owner'}, (opts&&opts.headers)||{});
         const retry = await fetch(url, Object.assign({credentials:'same-origin'}, opts||{}, {headers: retryHeaders}));
         if (retry.status === 401 || retry.status === 403) { showPin(); return null; }
         return retry.json();
@@ -382,7 +382,7 @@ async function doLogin(){
   btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Signing in…';
 
   try {
-    const res = await fetch('api/login.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    const res = await fetch('api/login.php',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Session-Context':'owner'},body:JSON.stringify({username,password})});
     const d = await res.json();
     if(!res.ok){
       if(d.error === 'too_many_attempts'){
@@ -404,7 +404,7 @@ async function doLogin(){
     }
     if(d.role !== 'admin'){
       errEl.textContent = 'Admin access only. This dashboard is for the shop owner.';
-      await fetch('api/logout.php',{method:'POST'});
+      await fetch('api/logout.php',{method:'POST',headers:{'X-Session-Context':'owner'}});
       btn.disabled = false;
       btn.innerHTML = '<i class="bi bi-unlock"></i> Sign In';
       return;
@@ -431,7 +431,7 @@ async function doLogin(){
 
 async function doLogout(){
   hideOwnerLogoutBanner();
-  await fetch('api/logout.php',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':ownerCsrfToken}});
+  await fetch('api/logout.php',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':ownerCsrfToken,'X-Session-Context':'owner'}});
   ownerCsrfToken = '';
   document.getElementById('login-password').value='';
   document.getElementById('pin-error').textContent='';
@@ -967,7 +967,7 @@ async function checkLicense() {
 
   // ── 2. Restore session ─────────────────────────────────────
   try {
-    const res = await fetch('api/me.php');
+    const res = await fetch('api/me.php', {headers:{'X-Session-Context':'owner'}});
     const d = await res.json();
     if(d.authenticated && d.role === 'admin'){
       document.getElementById('pin-screen').style.display='none';

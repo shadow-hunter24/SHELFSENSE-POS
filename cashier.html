@@ -370,7 +370,7 @@ async function api(url, opts) {
   const method = (opts && opts.method) || 'GET';
   const mutating = !['GET','HEAD','OPTIONS'].includes(method.toUpperCase());
   const headers = Object.assign(
-    { 'Content-Type':'application/json' },
+    { 'Content-Type':'application/json', 'X-Session-Context':'cashier' },
     mutating && csrfToken ? { 'X-CSRF-Token': csrfToken } : {},
     (opts && opts.headers) || {}
   );
@@ -379,14 +379,14 @@ async function api(url, opts) {
   // On 403 (CSRF mismatch): refresh the token and retry once before giving up
   if (res.status === 403 && mutating) {
     try {
-      const me = await fetch('api/me.php', { credentials:'same-origin' });
+      const me = await fetch('api/me.php', { credentials:'same-origin', headers:{'X-Session-Context':'cashier'} });
       const md = await me.json();
       if (md && md.csrf_token) {
         csrfToken = md.csrf_token;
         // Retry with fresh token
         const retryHeaders = Object.assign(
           { 'Content-Type':'application/json' },
-          { 'X-CSRF-Token': csrfToken },
+          { 'X-CSRF-Token': csrfToken, 'X-Session-Context':'cashier' },
           (opts && opts.headers) || {}
         );
         const retry = await fetch(url, Object.assign({ credentials:'same-origin' }, opts||{}, { headers: retryHeaders }));
@@ -443,7 +443,7 @@ async function doLogin() {
   try {
     const res = await fetch('api/login.php', {
       method:'POST', credentials:'same-origin',
-      headers:{'Content-Type':'application/json'},
+      headers:{'Content-Type':'application/json','X-Session-Context':'cashier'},
       body: JSON.stringify({ username, password })
     });
     const d = await res.json();
@@ -462,7 +462,7 @@ async function doLogin() {
 
     if (d.must_change_password) {
       errEl.textContent = 'You must change your password before signing in. Use the desktop app first.';
-      await fetch('api/logout.php', { method:'POST', credentials:'same-origin' });
+      await fetch('api/logout.php', { method:'POST', credentials:'same-origin', headers:{'X-Session-Context':'cashier'} });
       btn.disabled = false;
       btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> Sign In';
       return;
@@ -506,7 +506,7 @@ async function showApp() {
   document.getElementById('user-name').textContent = currentUser.username;
   // Always fetch a fresh CSRF token when entering the app
   try {
-    const me = await fetch('api/me.php', { credentials:'same-origin' });
+    const me = await fetch('api/me.php', { credentials:'same-origin', headers:{'X-Session-Context':'cashier'} });
     const md = await me.json();
     if (md && md.csrf_token) csrfToken = md.csrf_token;
   } catch(e) {}
