@@ -210,7 +210,7 @@
     .cust-fields{padding-top:8px;}
 
     /* ── R9: Tappable qty input ─────────────────────────────── */
-    input.qty-num{background:transparent;border:none;outline:none;width:36px;font-size:16px;font-weight:800;text-align:center;color:#f1f5f9;-moz-appearance:textfield;}
+    input.qty-num{background:transparent;border:none;outline:none;width:36px;font-size:16px;font-weight:800;text-align:center;color:#f1f5f9;-moz-appearance:textfield;appearance:textfield;}
     input.qty-num::-webkit-outer-spin-button,input.qty-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
 
     /* ── Qty picker sheet ───────────────────────────────────── */
@@ -223,7 +223,7 @@
     .qty-picker-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:20px;}
     .qp-btn{background:#334155;border:none;color:#f1f5f9;width:56px;height:56px;border-radius:12px;font-size:26px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
     .qp-btn:active{background:#475569;}
-    .qp-input{background:#0f172a;border:2px solid var(--accent,#3b82f6);color:#f1f5f9;border-radius:12px;width:90px;height:56px;font-size:26px;font-weight:800;text-align:center;outline:none;-moz-appearance:textfield;}
+    .qp-input{background:#0f172a;border:2px solid var(--accent,#3b82f6);color:#f1f5f9;border-radius:12px;width:90px;height:56px;font-size:26px;font-weight:800;text-align:center;outline:none;-moz-appearance:textfield;appearance:textfield;}
     .qp-input::-webkit-outer-spin-button,.qp-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
     .qty-sheet-add{width:100%;background:#22c55e;border:none;color:#fff;border-radius:14px;padding:16px;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:10px;}
     .qty-sheet-add:active{opacity:.82;}
@@ -1265,7 +1265,7 @@ async function submitSale() {
     payment_reference: payMethod === 'mobile_money' ? (document.getElementById('momo-num').value.trim() || '') : '',
     cash_received:    cashRecv,
     change_given:     payMethod === 'cash' ? Math.max(0, cashRecv - sub) : 0,
-    receipt_date:     new Date().toISOString().split('T')[0]
+    // receipt_date omitted — let DB use CURRENT_TIMESTAMP for accurate time
   };
 
   try {
