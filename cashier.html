@@ -14,7 +14,7 @@
   <link href="assets/css/bootstrap.min.css" rel="stylesheet">  <link href="assets/css/bootstrap-icons.css" rel="stylesheet">
   <style>
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-    body{background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif;margin:0;padding:0;padding-bottom:72px;min-height:100vh;}
+    body{background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif;margin:0;padding:0;padding-bottom:120px;min-height:100vh;}
 
     /* ── Login ───────────────────────────────────────────────── */
     .login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#0f172a;}
@@ -63,7 +63,7 @@
     @keyframes tslide{from{opacity:0;transform:translateY(-10px);}to{opacity:1;transform:translateY(0);}}
 
     /* ── Search ─────────────────────────────────────────────── */
-    .search-bar{padding:10px 12px 6px;}
+    .search-bar{padding:10px 12px 6px;position:sticky;top:52px;z-index:90;background:#0f172a;}
     .search-wrap{position:relative;}
     .search-wrap i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#64748b;font-size:16px;pointer-events:none;}
     .search-inp{background:#1e293b;border:1.5px solid #334155;color:#f1f5f9;border-radius:10px;padding:11px 14px 11px 38px;width:100%;font-size:15px;outline:none;}
@@ -84,9 +84,9 @@
     .prod-card.low{border-color:#f59e0b;}
     .prod-card.oos{opacity:.4;cursor:not-allowed;}
     .prod-card.in-cart-card{border-color:var(--accent,#3b82f6);}
-    .pname{font-size:13px;font-weight:600;line-height:1.3;margin-bottom:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;}
+    .pname{font-size:14px;font-weight:600;line-height:1.3;margin-bottom:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;}
     .pprice{font-size:15px;font-weight:800;color:#22c55e;}
-    .pstock{font-size:10px;color:#64748b;margin-top:2px;}
+    .pstock{font-size:12px;color:#64748b;margin-top:2px;}
     .pstock.low{color:#f59e0b;}
     .pstock.oos{color:#ef4444;}
     .cart-pill{position:absolute;top:6px;right:6px;background:var(--accent,#3b82f6);color:#fff;border-radius:10px;font-size:10px;font-weight:800;padding:2px 7px;line-height:16px;}
@@ -119,10 +119,10 @@
     .ci-unit{font-size:11px;color:var(--accent,#3b82f6);font-weight:700;margin-top:1px;}
     .ci-price{font-size:12px;color:#94a3b8;margin-top:2px;}
     .qty-ctrl{display:flex;align-items:center;gap:6px;flex-shrink:0;}
-    .qty-btn{background:#334155;border:none;color:#f1f5f9;width:34px;height:34px;border-radius:8px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;}
+    .qty-btn{background:#334155;border:none;color:#f1f5f9;width:44px;height:44px;border-radius:8px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;}
     .qty-btn:active{background:#475569;}
     .qty-num{font-size:16px;font-weight:800;min-width:26px;text-align:center;}
-    .del-btn{background:none;border:none;color:#ef4444;font-size:20px;cursor:pointer;padding:4px;line-height:1;}
+    .del-btn{background:none;border:none;color:#ef4444;font-size:20px;cursor:pointer;padding:10px;line-height:1;}
 
     /* ── Checkout ───────────────────────────────────────────── */
     .checkout-wrap{padding:0 12px;}
@@ -187,6 +187,31 @@
     .edit-btn-save-print{flex:1;background:#22c55e;border:none;color:#fff;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;}
     .edit-btn-cancel{background:#334155;border:none;color:#94a3b8;border-radius:12px;padding:14px;font-size:15px;font-weight:600;cursor:pointer;}
     .edit-btn-save:active,.edit-btn-save-print:active,.edit-btn-cancel:active{opacity:.82;}
+
+    /* ── R2: Inline card qty strip ──────────────────────────── */
+    .card-qty-strip{position:absolute;top:4px;right:4px;display:flex;align-items:center;gap:2px;background:var(--accent,#3b82f6);border-radius:10px;padding:2px 4px;}
+    .card-qty-btn{background:none;border:none;color:#fff;font-size:16px;font-weight:800;cursor:pointer;padding:0 3px;line-height:1;}
+    .card-qty-num{color:#fff;font-size:11px;font-weight:800;min-width:14px;text-align:center;}
+
+    /* ── R4: Cash quick buttons ─────────────────────────────── */
+    .cash-quick-btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;}
+    .cash-quick-btn{background:#1e3a5f;border:1.5px solid var(--accent,#3b82f6);color:var(--accent,#3b82f6);border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;}
+    .cash-quick-btn:active{opacity:.8;}
+
+    /* ── R5: Cart summary bar ───────────────────────────────── */
+    #cart-summary-bar{position:fixed;bottom:60px;left:0;right:0;background:var(--accent,#3b82f6);color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;z-index:150;cursor:pointer;font-size:14px;font-weight:700;}
+    .cart-bar-arrow{font-size:13px;font-weight:800;opacity:.9;}
+
+    /* ── R6: Collapsible customer fields ────────────────────── */
+    .cust-collapsible{margin-bottom:10px;}
+    .cust-toggle{width:100%;background:#1e293b;border:1.5px solid #334155;color:#94a3b8;border-radius:10px;padding:11px 14px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left;}
+    .cust-toggle i{font-size:16px;}
+    .cust-toggle .bi-chevron-down{margin-left:auto;transition:transform .2s;}
+    .cust-fields{padding-top:8px;}
+
+    /* ── R9: Tappable qty input ─────────────────────────────── */
+    input.qty-num{background:transparent;border:none;outline:none;width:36px;font-size:16px;font-weight:800;text-align:center;color:#f1f5f9;-moz-appearance:textfield;}
+    input.qty-num::-webkit-outer-spin-button,input.qty-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
   </style>
 </head>
 <body>
@@ -280,14 +305,6 @@
 
     <div id="cart-checkout" style="display:none;" class="checkout-wrap">
 
-      <div class="cust-wrap">
-        <div class="section-label">Customer</div>
-        <input type="text" id="cust-name"  class="inp" placeholder="Name (optional — required for credit)"
-               autocomplete="off" aria-label="Customer name">
-        <input type="tel"  id="cust-phone" class="inp" placeholder="Phone (optional)"
-               autocomplete="tel" aria-label="Customer phone" style="margin-top:6px;">
-      </div>
-
       <div class="cart-summary" id="cart-summary" aria-live="polite"></div>
 
       <div class="section-label">Payment Method</div>
@@ -315,7 +332,20 @@
                step="0.01" min="0" inputmode="decimal"
                aria-label="Cash received"
                oninput="updateChange()">
+        <div class="cash-quick-btns" id="cash-quick-btns"></div>
         <div class="change-banner" id="change-banner" style="display:none;" aria-live="polite"></div>
+      </div>
+
+      <div class="cust-collapsible" id="cust-collapsible">
+        <button class="cust-toggle" id="cust-toggle" onclick="toggleCustFields()" type="button">
+          <i class="bi bi-person-plus" id="cust-toggle-icon"></i>
+          <span id="cust-toggle-label">Add customer details (optional)</span>
+          <i class="bi bi-chevron-down" id="cust-chevron"></i>
+        </button>
+        <div class="cust-fields" id="cust-fields" style="display:none;">
+          <input type="text" id="cust-name" class="inp" placeholder="Name (optional — required for credit)" autocomplete="off" aria-label="Customer name">
+          <input type="tel" id="cust-phone" class="inp" placeholder="Phone (optional)" autocomplete="tel" aria-label="Customer phone" style="margin-top:6px;">
+        </div>
       </div>
 
       <button class="submit-btn" id="submit-btn" onclick="submitSale()" aria-label="Complete sale">
@@ -389,6 +419,12 @@
     <div class="sheet-sub" id="sheet-sub"></div>
     <div id="sheet-units"></div>
     <button class="sheet-cancel" onclick="closeUnitSheet()">Cancel</button>
+  </div>
+
+  <!-- Cart summary bar -->
+  <div id="cart-summary-bar" style="display:none;" onclick="switchTab('cart')">
+    <span id="cart-bar-text"></span>
+    <span class="cart-bar-arrow">→ Checkout</span>
   </div>
 
   <!-- Bottom navigation -->
@@ -671,6 +707,7 @@ function renderGrid() {
   const q   = document.getElementById('prod-search').value.toLowerCase().trim();
   let items = allProducts;
   if (q) items = items.filter(p => p.name.toLowerCase().includes(q) || (p.sku||'').toLowerCase().includes(q));
+  if (activeCategory !== 'all') items = items.filter(p => p.name.trim().split(/\s+/)[0].toLowerCase() === activeCategory);
 
   const el = document.getElementById('prod-grid');
   if (items.length === 0) {
@@ -689,14 +726,33 @@ function renderGrid() {
     const sLbl  = oos ? 'Out of stock' : low ? `⚠ ${qty} left` : `${qty} in stock`;
     const sCls  = oos ? 'oos' : low ? 'low' : '';
     const pillQty = inCart.reduce((s,c) => s + c.qty, 0);
+    const stripOrPill = inCart.length
+      ? `<div class="card-qty-strip" onclick="event.stopPropagation()">
+           <button class="card-qty-btn" onclick="cardChangeQty(${p.id},-1)">−</button>
+           <span class="card-qty-num">${pillQty}</span>
+           <button class="card-qty-btn" onclick="cardChangeQty(${p.id},1)">+</button>
+         </div>`
+      : '';
     return `<div class="${cls}" id="pc-${p.id}"
               ${oos ? '' : `onclick="addToCart(${p.id})" role="button" tabindex="0" aria-label="Add ${esc(p.name)}, ${fmt(price)}"`}>
-      ${inCart.length ? `<span class="cart-pill" aria-label="${pillQty} in cart">${pillQty}</span>` : ''}
+      ${stripOrPill}
       <div class="pname">${esc(p.name)}</div>
       <div class="pprice">${multiUnit ? 'from ' : ''}${fmt(price)}</div>
       <div class="pstock ${sCls}">${sLbl}</div>
     </div>`;
   }).join('');
+}
+
+// ── R2: Card inline qty change ───────────────────────────────
+function cardChangeQty(productId, delta) {
+  const line = cart.find(c => c.id === productId);
+  if (!line) {
+    if (delta === 1) addToCart(productId);
+    return;
+  }
+  changeQty(line.id, line.unit_id, delta);
+  updateCartPill(productId);
+  renderGrid();
 }
 
 // ── Unit picker sheet ────────────────────────────────────────
@@ -833,6 +889,75 @@ function updateCartBadge() {
   const badge = document.getElementById('cart-badge');
   badge.textContent = total;
   badge.style.display = total > 0 ? 'block' : 'none';
+  updateCartBar();
+}
+
+// ── R9: Set cart qty by typing ───────────────────────────────
+function setCartQty(productId, unitId, rawVal) {
+  const line = cart.find(c => c.id === productId && (c.unit_id||null) == (unitId||null));
+  if (!line) return;
+  const p = allProducts.find(x => x.id === productId);
+  const availableBase = parseInt(p?.quantity) || 0;
+  const others = usedBaseUnits(productId) - line.qty * line.conv;
+  const maxQty = Math.floor((availableBase - others) / line.conv);
+  const clamped = Math.max(1, Math.min(parseInt(rawVal) || 1, maxQty));
+  line.qty = clamped;
+  updateCartPill(productId);
+  updateCartBadge();
+  renderCart();
+}
+
+// ── R5: Cart summary bar ─────────────────────────────────────
+function updateCartBar() {
+  const count = cart.reduce((s,c) => s + c.qty, 0);
+  const sub   = getSubtotal();
+  const bar   = document.getElementById('cart-summary-bar');
+  if (count > 0) {
+    document.getElementById('cart-bar-text').textContent =
+      `${count} item${count !== 1 ? 's' : ''} · ${fmt(sub)}`;
+    bar.style.display = 'flex';
+  } else {
+    bar.style.display = 'none';
+  }
+}
+
+// ── R4: Cash quick buttons ───────────────────────────────────
+function renderCashQuickBtns() {
+  const el = document.getElementById('cash-quick-btns');
+  if (!el) return;
+  const sub = getSubtotal();
+  if (sub <= 0 || payMethod !== 'cash') { el.innerHTML = ''; return; }
+
+  const btns = [];
+  // Exact button
+  btns.push({ label: `Exact ${fmt(sub)}`, value: sub.toFixed(2) });
+
+  // Round-up buttons for 1, 5, 10
+  const seen = new Set();
+  seen.add(sub.toFixed(2));
+  [1, 5, 10].forEach(n => {
+    const rounded = Math.ceil(sub / n) * n;
+    const key = rounded.toFixed(2);
+    if (rounded > sub && !seen.has(key)) {
+      seen.add(key);
+      btns.push({ label: `${fmt(rounded)}`, value: key });
+    }
+  });
+
+  el.innerHTML = btns.map(b =>
+    `<button class="cash-quick-btn" onclick="document.getElementById('cash-recv').value='${b.value}';updateChange();">${b.label}</button>`
+  ).join('');
+}
+
+// ── R6: Toggle customer fields ───────────────────────────────
+function toggleCustFields() {
+  const fields = document.getElementById('cust-fields');
+  const collapsible = document.getElementById('cust-collapsible');
+  const chevron = document.getElementById('cust-chevron');
+  const isOpen = fields.style.display !== 'none';
+  fields.style.display = isOpen ? 'none' : 'block';
+  collapsible.classList.toggle('open', !isOpen);
+  chevron.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
 }
 
 function renderCart() {
@@ -846,6 +971,7 @@ function renderCart() {
       <p style="font-size:12px;color:#475569;margin-top:4px;">Go to Products and tap items to add them</p>
     </div>`;
     co.style.display = 'none';
+    updateCartBar();
     return;
   }
 
@@ -858,7 +984,7 @@ function renderCart() {
       </div>
       <div class="qty-ctrl" role="group" aria-label="Quantity">
         <button class="qty-btn" onclick="changeQty(${item.id},${item.unit_id||'null'},-1)" aria-label="Decrease">−</button>
-        <span class="qty-num">${item.qty}</span>
+        <input type="number" class="qty-num" inputmode="numeric" min="1" value="${item.qty}" aria-label="Quantity" onchange="setCartQty(${item.id},${item.unit_id||'null'},this.value)" onclick="this.select()">
         <button class="qty-btn" onclick="changeQty(${item.id},${item.unit_id||'null'},1)" aria-label="Increase">+</button>
         <button class="del-btn" onclick="removeFromCart(${item.id},${item.unit_id||'null'})" aria-label="Remove">
           <i class="bi bi-x-circle-fill"></i>
@@ -869,6 +995,7 @@ function renderCart() {
 
   co.style.display = 'block';
   updateSummary();
+  updateCartBar();
 }
 
 function getSubtotal() { return cart.reduce((s,c) => s + c.price * c.qty, 0); }
@@ -901,6 +1028,7 @@ function updateSummary() {
   const btn = document.getElementById('submit-btn');
   const ready = cart.length > 0 && (payMethod !== 'cash' || cashRecv >= sub);
   btn.disabled = !ready;
+  renderCashQuickBtns();
 }
 
 function updateChange() { updateSummary(); }
@@ -915,6 +1043,12 @@ function selectPay(method) {
   document.getElementById('cash-inp-wrap').style.display = method === 'cash'         ? 'block' : 'none';
   document.getElementById('momo-wrap').style.display     = method === 'mobile_money' ? 'block' : 'none';
   document.getElementById('credit-note').style.display   = method === 'credit'       ? 'block' : 'none';
+  if (method === 'credit') {
+    document.getElementById('cust-fields').style.display = 'block';
+    document.getElementById('cust-collapsible').classList.add('open');
+    document.getElementById('cust-chevron').style.transform = 'rotate(180deg)';
+  }
+  renderCashQuickBtns();
   updateSummary();
 }
 
@@ -998,6 +1132,7 @@ async function submitSale() {
 
     // Reset — clear pills off cards first
     cart.map(c => c.id).forEach(pid => updateCartPill(pid));
+    const soldCartLines = cart.slice(); // snapshot before reset
     cart = [];
     document.getElementById('cust-name').value  = '';
     document.getElementById('cust-phone').value = '';
@@ -1006,8 +1141,24 @@ async function submitSale() {
     selectPay('cash');
     updateCartBadge();
     renderCart();
+    updateCartBar();
 
-    loadProducts();
+    // Update allProducts in-place for the sold items; fall back to full reload if any id missing
+    const soldIds = soldCartLines.map(c => c.id);
+    const missingIds = soldIds.filter(id => !allProducts.find(p => p.id === id));
+    if (missingIds.length > 0) {
+      loadProducts();
+    } else {
+      soldCartLines.forEach(line => {
+        const prod = allProducts.find(p => p.id === line.id);
+        if (prod) {
+          const baseQtyUsed = line.qty * line.conv;
+          prod.quantity = Math.max(0, parseInt(prod.quantity) - baseQtyUsed);
+        }
+      });
+      renderGrid();
+    }
+
     btn.disabled = false;
     btn.innerHTML = '<i class="bi bi-receipt-cutoff"></i> Complete Sale';
     setTimeout(() => switchTab('sell'), 1000);
