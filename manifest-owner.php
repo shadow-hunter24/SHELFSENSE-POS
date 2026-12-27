@@ -5,7 +5,7 @@ header('Content-Type: application/manifest+json');
 echo json_encode([
     'name'             => 'ShelfSense POS — Owner',
     'short_name'       => 'Owner',
-    'description'      => 'Owner dashboard for C F Trading ENT — sales, alerts, staff and prices',
+    'description'      => 'Owner dashboard for ShelfSense POS — sales, alerts, staff and prices',
     'start_url'        => 'owner.html',
     'scope'            => 'owner.html',
     'display'          => 'standalone',

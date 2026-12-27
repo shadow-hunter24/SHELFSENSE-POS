@@ -5,7 +5,7 @@ header('Content-Type: application/manifest+json');
 echo json_encode([
     'name'             => 'ShelfSense POS — Cashier',
     'short_name'       => 'Cashier',
-    'description'      => 'Fast mobile point of sale for C F Trading ENT staff',
+    'description'      => 'Fast mobile point of sale for ShelfSense POS staff',
     'start_url'        => 'cashier.html',
     'scope'            => 'cashier.html',
     'display'          => 'standalone',
