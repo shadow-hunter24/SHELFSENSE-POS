@@ -906,6 +906,8 @@ async function pollForNewSales(){
       const liveBtn = document.getElementById('nav-sales');
       if(liveBtn){ liveBtn.style.color='#22c55e'; setTimeout(()=>{ liveBtn.style.color=''; },3000); }
     }
+    // Always refresh alerts on dashboard so no-sale gap stays accurate
+    if(currentTab === 'dashboard') loadAlerts();
   } catch(e){}
 }
 
@@ -939,6 +941,8 @@ async function checkLicense() {
   const licOk = await checkLicense();
   if (!licOk) return;
   setInterval(checkLicense, 5 * 60 * 1000);
+  // Refresh alerts every 2 minutes so no-sale gap stays current
+  setInterval(() => { if(currentTab === 'dashboard') loadAlerts(); }, 2 * 60 * 1000);
 
   // ── 1. Load branding before anything else ─────────────────
   try {
