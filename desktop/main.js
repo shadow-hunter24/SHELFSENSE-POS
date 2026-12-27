@@ -349,7 +349,7 @@ function restoreDatabaseFile(sourcePath) {
 }
 
 // Log app start
-writeLog({ level: 'INFO', category: 'APP', message: 'C F Trading ENT application started' });
+writeLog({ level: 'INFO', category: 'APP', message: 'ShelfSense POS application started' });
 // ─────────────────────────────────────────────────────────────────
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
@@ -596,7 +596,7 @@ function startPhpServer() {
           '1. Click "Open Download Page" below\n' +
           '2. Download and install vc_redist.x64.exe\n' +
           '3. Restart your PC\n' +
-          '4. Launch C F Trading ENT POS again\n\n' +
+          '4. Launch ShelfSense POS again\n\n' +
           'Technical detail: ' + error.message,
         buttons: ['Open Download Page', 'Close'],
         defaultId: 0
@@ -632,7 +632,7 @@ function startPhpServer() {
               '1. Click "Download & Install" below\n' +
               '2. Run the downloaded vc_redist.x64.exe\n' +
               '3. Restart your PC\n' +
-              '4. Launch C F Trading ENT POS again'
+              '4. Launch ShelfSense POS again'
             : isBlocked
             ? 'Windows Defender or your antivirus has blocked the bundled PHP engine.\n\n' +
               'Steps to fix:\n' +
@@ -640,7 +640,7 @@ function startPhpServer() {
               '2. Click "Protection history"\n' +
               '3. Find the blocked item (php.exe) and click "Allow"\n' +
               '4. OR add an exclusion for the app install folder:\n' +
-              '   C:\\Users\\[YourName]\\AppData\\Local\\Programs\\C F Trading ENT POS\n' +
+              '   C:\\Users\\[YourName]\\AppData\\Local\\Programs\\ShelfSense POS\n' +
               '5. Restart the app'
             : 'Please try reinstalling the application.\n\nIf the problem persists, contact support.',
           buttons: isMissingDll ? ['Download & Install VC++ Runtime', 'Close'] : ['Close'],
@@ -783,7 +783,7 @@ function createTray() {
 
     const contextMenu = Menu.buildFromTemplate([
       {
-        label: 'Open C F Trading ENT POS',
+        label: 'Open ShelfSense POS',
         click: () => {
           if (mainWindow) { mainWindow.show(); mainWindow.focus(); }
         },
@@ -886,7 +886,7 @@ function createWindow() {
           el.removeAttribute('inert');
         }
       });
-      console.log('C F Trading ENT: Input stability fix active');
+      console.log('ShelfSense POS: Input stability fix active');
     `).catch(err => console.error('Input fix script error:', err));
   });
   
@@ -1119,12 +1119,12 @@ app.whenReady().then(() => {
         },
         { type: 'separator' },
         {
-          label: 'About C F Trading ENT POS',
+          label: 'About ShelfSense POS',
           click: () => {
             const { dialog } = require('electron');
             dialog.showMessageBox(mainWindow, {
               type: 'info',
-              title: 'About C F Trading ENT POS',
+              title: 'About ShelfSense POS',
               message: 'ShelfSense POS',
               detail: 
                 `Version: ${app.getVersion()}\n\n` +
@@ -1132,7 +1132,7 @@ app.whenReady().then(() => {
                 'Your business data is stored locally in:\n' +
                 `${app.getPath('userData')}\n\n` +
                 'Track Stock. Prevent Loss. Grow Profit.\n\n' +
-                '© 2026 C F Trading ENT. All rights reserved.',
+                '© 2026 ShelfSense POS. All rights reserved.',
               buttons: ['OK']
             });
           }
@@ -1175,7 +1175,7 @@ app.on('window-all-closed', () => {
       powerSaveBlocker.stop(powerSaveBlockerId);
       console.log('Power save blocker stopped');
     }
-    writeLog({ level: 'INFO', category: 'APP', message: 'C F Trading ENT application closed' });
+    writeLog({ level: 'INFO', category: 'APP', message: 'ShelfSense POS application closed' });
     stopPhpServer();
     isServerStarting = false;
     windowCreated = false;
