@@ -7010,17 +7010,28 @@
           <!-- Divider -->
           <div style="border-top: 1px dashed #000; margin: 6px 0;"></div>
 
-          <!-- Items List -->
+          <!-- Items Table -->
           <div style="font-size: 11px; font-weight: 600; margin: 4px 0;">
-            ${receipt.items ? receipt.items.map(item => `
-              <div style="margin-bottom: 5px;">
-                <div style="word-wrap: break-word; font-weight: 700; font-size: 12px;">${item.product_name || 'Product'}</div>
-                <div style="display: flex; justify-content: space-between; margin-top: 1px; font-weight: 600;">
-                  <span>${item.quantity} ${item.unit_abbreviation || item.unit_name || 'unit'}${item.quantity > 1 ? 's' : ''} x GH&#8373;${item.unit_price.toFixed(2)}</span>
-                  <span><strong>GH&#8373;${item.total_price.toFixed(2)}</strong></span>
-                </div>
-              </div>
-            `).join('') : ''}
+            <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+              <thead>
+                <tr style="border-top: 1px solid #000; border-bottom: 1px solid #000;">
+                  <th style="text-align: left; padding: 3px 2px; font-weight: 900;">Item</th>
+                  <th style="text-align: center; padding: 3px 2px; font-weight: 900; white-space: nowrap;">Qty</th>
+                  <th style="text-align: right; padding: 3px 2px; font-weight: 900; white-space: nowrap;">Price</th>
+                  <th style="text-align: right; padding: 3px 2px; font-weight: 900; white-space: nowrap;">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${receipt.items ? receipt.items.map(item => `
+                  <tr>
+                    <td style="text-align: left; padding: 3px 2px; word-wrap: break-word; font-weight: 700;">${item.product_name || 'Product'}${item.unit_abbreviation ? ' <span style="font-weight:600;font-size:10px;">(${item.unit_abbreviation})</span>' : ''}</td>
+                    <td style="text-align: center; padding: 3px 2px;">${item.quantity}</td>
+                    <td style="text-align: right; padding: 3px 2px; white-space: nowrap;">GH&#8373;${item.unit_price.toFixed(2)}</td>
+                    <td style="text-align: right; padding: 3px 2px; white-space: nowrap; font-weight: 900;">GH&#8373;${item.total_price.toFixed(2)}</td>
+                  </tr>
+                `).join('') : ''}
+              </tbody>
+            </table>
           </div>
 
           <!-- Divider -->
@@ -7152,6 +7163,21 @@
             .receipt-print [style*="display: flex"] {
               display: flex !important;
               justify-content: space-between !important;
+            }
+            /* Items table */
+            .receipt-print table {
+              width: 100%;
+              border-collapse: collapse;
+            }
+            .receipt-print table th,
+            .receipt-print table td {
+              font-size: 11px;
+              font-weight: 600;
+              padding: 3px 2px;
+            }
+            .receipt-print table thead tr {
+              border-top: 1px solid #000;
+              border-bottom: 1px solid #000;
             }
             @page {
               size: 80mm auto;
