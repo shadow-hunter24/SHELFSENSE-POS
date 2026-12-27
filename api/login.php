@@ -54,12 +54,10 @@ if ($method === 'POST') {
     }
 
     // Check account status AFTER verifying the password.
-    // We return the same 401 (not 403) so an attacker cannot enumerate
-    // which usernames exist but are deactivated vs which simply don't exist.
     if (($u['status'] ?? 'active') !== 'active') {
         record_login_failure();
-        http_response_code(401);
-        echo json_encode(['error' => 'invalid credentials']);
+        http_response_code(403);
+        echo json_encode(['error' => 'account_deactivated', 'message' => 'Your account has been deactivated. Contact your administrator.']);
         exit;
     }
 
