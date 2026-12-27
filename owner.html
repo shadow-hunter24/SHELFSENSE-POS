@@ -17,13 +17,13 @@
     body{background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif;padding-bottom:80px;}
     .top-bar{background:linear-gradient(135deg,#1e3c72,#2a5298);padding:14px 16px;position:sticky;top:0;z-index:100;}
     .top-bar h1{font-size:17px;font-weight:700;margin:0;}
-    .card-dark{background:#1e293b;border-radius:12px;padding:12px;margin-bottom:10px;border:1px solid #334155;}
-    .stat-val{font-size:18px;font-weight:800;word-break:break-all;line-height:1.2;}
-    .stat-label{font-size:10px;color:#94a3b8;margin-top:2px;}
+    .card-dark{background:#1e293b;border-radius:12px;padding:14px;margin-bottom:10px;border:1px solid #334155;}
+    .stat-val{font-size:15px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .stat-label{font-size:12px;color:#94a3b8;margin-top:2px;}
     .section-title{font-size:12px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px;}
     .list-item{background:#1e293b;border-radius:8px;padding:10px 12px;margin-bottom:6px;border:1px solid #334155;font-size:13px;}
     .list-item .name{font-weight:600;}
-    .list-item .sub{color:#94a3b8;font-size:11px;}
+    .list-item .sub{color:#94a3b8;font-size:12px;}
     .pin-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;}
     .pin-card{background:#1e293b;border-radius:16px;padding:32px 24px;width:100%;max-width:340px;text-align:center;}
     .pin-input{background:#0f172a;border:2px solid #334155;color:white;font-size:24px;letter-spacing:8px;text-align:center;border-radius:8px;padding:12px;width:100%;}
@@ -32,12 +32,12 @@
     .btn-dark-success{background:#22c55e;border:none;color:white;border-radius:8px;padding:8px 14px;font-weight:600;font-size:13px;}
     .btn-dark-danger{background:#ef4444;border:none;color:white;border-radius:8px;padding:8px 14px;font-weight:600;font-size:13px;}
     .btn-dark-warning{background:#f59e0b;border:none;color:#000;border-radius:8px;padding:8px 14px;font-weight:600;font-size:13px;}
-    .btn-sm-dark{background:#334155;border:none;color:#94a3b8;border-radius:6px;padding:5px 10px;font-size:12px;}
+    .btn-sm-dark{background:#334155;border:none;color:#94a3b8;border-radius:6px;padding:7px 12px;font-size:12px;}
     .trend-up{color:#22c55e;} .trend-down{color:#ef4444;} .trend-flat{color:#94a3b8;}
-    .badge-pill{border-radius:20px;padding:3px 9px;font-size:11px;font-weight:600;}
+    .badge-pill{border-radius:20px;padding:4px 10px;font-size:12px;font-weight:600;}
     /* Bottom nav */
     .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#1e293b;border-top:1px solid #334155;display:flex;z-index:200;}
-    .bottom-nav button{flex:1;background:none;border:none;color:#64748b;padding:10px 4px;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:2px;}
+    .bottom-nav button{flex:1;background:none;border:none;color:#64748b;padding:10px 4px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;}
     .bottom-nav button.active{color:#3b82f6;}
     .bottom-nav button i{font-size:20px;}
     .tab-content-owner{display:none;} .tab-content-owner.active{display:block;}
@@ -106,7 +106,7 @@
            onerror="this.style.display='none';">
       <div>
         <h1><span id="company-name-bar">Owner Dashboard</span></h1>
-        <small id="last-updated" style="font-size:10px;color:#93c5fd;"></small>
+        <small id="last-updated" style="font-size:11px;color:#93c5fd;"></small>
       </div>
     </div>
     <div class="d-flex gap-1">
@@ -150,19 +150,19 @@
           <div class="stat-val text-info" id="ov-profit">GH₵0</div>
           <div id="ov-prof-trend" style="font-size:10px;margin-top:4px;"></div>
         </div></div>
-        <div class="col-3"><div class="card-dark text-center">
+        <div class="col-6"><div class="card-dark text-center">
           <div class="stat-label">Sales</div>
           <div class="stat-val" id="ov-receipts">0</div>
         </div></div>
-        <div class="col-3"><div class="card-dark text-center">
+        <div class="col-6"><div class="card-dark text-center">
           <div class="stat-label">Margin</div>
           <div class="stat-val text-warning" id="ov-margin">0%</div>
         </div></div>
-        <div class="col-3"><div class="card-dark text-center">
+        <div class="col-6"><div class="card-dark text-center">
           <div class="stat-label">Cost</div>
           <div class="stat-val text-danger" id="ov-cost">GH₵0</div>
         </div></div>
-        <div class="col-3"><div class="card-dark text-center">
+        <div class="col-6"><div class="card-dark text-center">
           <div class="stat-label">Debt</div>
           <div class="stat-val" style="color:#f97316;" id="ov-debt">GH₵0</div>
         </div></div>
@@ -172,8 +172,8 @@
       <div class="section-title">📊 7-Day Trend</div>
       <div class="card-dark">
         <div id="weekly-bars" class="d-flex align-items-end gap-1" style="height:56px;"></div>
-        <div id="weekly-labels" class="d-flex gap-1 mt-1" style="font-size:9px;color:#64748b;"></div>
-        <div id="weekly-profit-row" class="d-flex gap-1 mt-1" style="font-size:9px;color:#22c55e;"></div>
+        <div id="weekly-labels" class="d-flex gap-1 mt-1" style="font-size:10px;color:#64748b;"></div>
+        <div id="weekly-profit-row" class="d-flex gap-1 mt-1" style="font-size:10px;color:#22c55e;"></div>
       </div>
 
       <!-- Expiring Soon -->
@@ -272,7 +272,7 @@
       <i class="bi bi-receipt"></i><span>Sales</span>
     </button>
     <button onclick="switchTab('stock')" id="nav-stock">
-      <i class="bi bi-tags"></i><span>Stock & Prices</span>
+      <i class="bi bi-tags"></i><span>Prices</span>
     </button>
     <button onclick="switchTab('team')" id="nav-team">
       <i class="bi bi-people"></i><span>Team & Finance</span>
@@ -585,9 +585,9 @@ async function loadLiveReceipts(){
             <div class="sub">${r.items||''}</div>
             <div class="sub">${fmtDate(r.created_at)} · ${r.created_by_username||''} · ${r.payment_method}</div>
           </div>
-            <div style="text-align:right;">
+            <div style="text-align:right;min-width:90px;">
             <div style="color:#22c55e;font-weight:700;">${fmt(r.total)}</div>
-            <div style="color:#94a3b8;font-size:11px;">profit: ${fmt(r.total_profit)}</div>
+            <div style="color:#94a3b8;font-size:12px;">profit: ${fmt(r.total_profit)}</div>
             <button class="btn-sm-dark mt-1" style="font-size:11px;color:#ef4444;" onclick="deleteReceipt(${r.id},'${r.invoice_number}')">
               <i class="bi bi-trash"></i> Delete
             </button>
@@ -607,10 +607,9 @@ async function loadPnl(){
     <div class="row g-2 mb-3">
       <div class="col-6"><div class="card-dark"><div class="stat-label">Revenue</div><div class="stat-val text-success">${fmt(s.revenue)}</div></div></div>
       <div class="col-6"><div class="card-dark"><div class="stat-label">Profit</div><div class="stat-val text-info">${fmt(s.profit)}</div></div></div>
-      <div class="col-4"><div class="card-dark text-center"><div class="stat-label">Receipts</div><div class="stat-val">${s.receipts||0}</div></div></div>
-      <div class="col-4"><div class="card-dark text-center"><div class="stat-label">Margin</div><div class="stat-val text-warning">${s.margin||0}%</div></div></div>
-      <div class="col-4"><div class="card-dark text-center"><div class="stat-label">Discounts</div><div class="stat-val text-danger">${fmt(s.total_discount)}</div></div></div>
-    </div>
+      <div class="col-3"><div class="card-dark text-center"><div class="stat-label">Receipts</div><div class="stat-val">${s.receipts||0}</div></div></div>
+      <div class="col-3"><div class="card-dark text-center"><div class="stat-label">Margin</div><div class="stat-val text-warning">${s.margin||0}%</div></div></div>
+      <div class="col-6"><div class="card-dark text-center"><div class="stat-label">Discounts</div><div class="stat-val text-danger">${fmt(s.total_discount)}</div></div></div>    </div>
     <div class="section-title">Payment Breakdown</div>
     <div class="card-dark">
       ${[['Cash',s.cash_sales,'#22c55e'],['MoMo',s.momo_sales,'#3b82f6'],['Credit',s.credit_sales,'#ef4444']].map(([l,v,c])=>
@@ -646,7 +645,7 @@ function searchProducts(){
           <span style="color:#94a3b8;font-size:12px;flex:1;">${u.name}</span>
           <input type="number" step="0.01" value="${parseFloat(u.price).toFixed(2)}"
             id="price-${u.id}" class="input-dark" style="width:90px;padding:5px 8px;">
-          <button class="btn-dark-success" onclick="updatePrice(${u.id})" style="padding:5px 10px;font-size:12px;">Save</button>
+          <button class="btn-dark-success" onclick="updatePrice(${u.id})" style="padding:7px 12px;font-size:13px;">Save</button>
         </div>`).join('')}
       </div>`;
     }).join('');
