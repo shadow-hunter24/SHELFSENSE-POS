@@ -564,6 +564,201 @@ try {
         exit;
     }
 
+    if ($method === 'PUT') {
+        $data = json_input();
+        $receiptId = (int)($data['id'] ?? 0);
+        $newItems  = $data['new_items'] ?? [];
+
+        if ($receiptId <= 0 || !is_array($newItems) || count($newItems) === 0) {
+            http_response_code(400);
+            echo json_encode(['error' => 'id and new_items are required']);
+            exit;
+        }
+
+        // Fetch the receipt and enforce ownership for non-admin users
+        $rStmt = $pdo->prepare('SELECT * FROM receipts WHERE id = ?');
+        $rStmt->execute([$receiptId]);
+        $receipt = $rStmt->fetch();
+        if (!$receipt) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Receipt not found']);
+            exit;
+        }
+
+        $userRole = $_SESSION['role'] ?? 'user';
+        if ($userRole !== 'admin' && (int)$receipt['created_by'] !== (int)$_SESSION['user_id']) {
+            http_response_code(403);
+            echo json_encode(['error' => 'You can only edit your own receipts']);
+            exit;
+        }
+
+        // Validate and prepare each new item
+        $getProductInfo2  = $pdo->prepare('SELECT name, has_expiry FROM products WHERE id = ?');
+        $getUnit2         = $pdo->prepare('SELECT unit_name, unit_abbreviation, conversion_factor, cost_price FROM product_units WHERE id = ?');
+        $getBaseUnit2     = $pdo->prepare('SELECT id, unit_name, unit_abbreviation, conversion_factor, cost_price FROM product_units WHERE product_id = ? AND is_base_unit = 1');
+        $getStock2        = $pdo->prepare('SELECT quantity FROM stock WHERE product_id = ?');
+        $getBatches2      = $pdo->prepare('SELECT id, batch_number, expiry_date, quantity FROM stock_batches WHERE product_id = ? AND quantity > 0 ORDER BY expiry_date ASC');
+
+        $preparedItems = [];
+        foreach ($newItems as $idx => $it) {
+            $pid    = (int)($it['product_id'] ?? 0);
+            $qty    = (int)($it['quantity']   ?? 0);
+            $price  = (float)($it['unit_price'] ?? 0);
+            $unitId = isset($it['unit_id']) && $it['unit_id'] > 0 ? (int)$it['unit_id'] : null;
+
+            if ($pid <= 0 || $qty <= 0) {
+                http_response_code(400);
+                echo json_encode(['error' => "Invalid item at index {$idx}"]);
+                exit;
+            }
+
+            $getProductInfo2->execute([$pid]);
+            $productInfo = $getProductInfo2->fetch();
+            if (!$productInfo) {
+                http_response_code(400);
+                echo json_encode(['error' => "Product not found at index {$idx}"]);
+                exit;
+            }
+            $productName = $productInfo['name'];
+            $hasExpiry   = (int)$productInfo['has_expiry'];
+
+            $unitName  = null;
+            $unitAbbr  = null;
+            $costPrice = 0.0;
+            $quantityInBaseUnit = $qty;
+
+            if (!$unitId) {
+                $getBaseUnit2->execute([$pid]);
+                $baseUnit = $getBaseUnit2->fetch();
+                if ($baseUnit) {
+                    $unitId             = (int)$baseUnit['id'];
+                    $unitName           = $baseUnit['unit_name'];
+                    $unitAbbr           = $baseUnit['unit_abbreviation'];
+                    $costPrice          = (float)($baseUnit['cost_price'] ?? 0);
+                    $quantityInBaseUnit = $qty * (float)$baseUnit['conversion_factor'];
+                }
+            } else {
+                $getUnit2->execute([$unitId]);
+                $unitInfo = $getUnit2->fetch();
+                if ($unitInfo) {
+                    $unitName           = $unitInfo['unit_name'];
+                    $unitAbbr           = $unitInfo['unit_abbreviation'];
+                    $costPrice          = (float)($unitInfo['cost_price'] ?? 0);
+                    $quantityInBaseUnit = $qty * (float)$unitInfo['conversion_factor'];
+                }
+            }
+
+            // Stock availability check
+            $getStock2->execute([$pid]);
+            $available = (float)($getStock2->fetchColumn() ?? 0);
+            if ($available < $quantityInBaseUnit) {
+                http_response_code(400);
+                echo json_encode(['error' => "Insufficient stock for \"{$productName}\"", 'product_id' => $pid, 'available' => $available, 'requested' => $quantityInBaseUnit]);
+                exit;
+            }
+
+            // Expiry batch check
+            if ($hasExpiry) {
+                $getBatches2->execute([$pid]);
+                $batches2 = $getBatches2->fetchAll();
+                $batchTotal = array_sum(array_column($batches2, 'quantity'));
+                if (!empty($batches2) && $batchTotal < $quantityInBaseUnit) {
+                    http_response_code(400);
+                    echo json_encode(['error' => "Insufficient non-expired stock for \"{$productName}\""]);
+                    exit;
+                }
+            }
+
+            $preparedItems[] = compact('pid','qty','price','unitId','productName','hasExpiry','unitName','unitAbbr','costPrice','quantityInBaseUnit');
+        }
+
+        try {
+            $pdo->beginTransaction();
+
+            $insI2       = $pdo->prepare('INSERT INTO receipt_items (receipt_id, product_id, product_name, quantity, unit_price, total_price, cost_price, profit, batch_id, expiry_date, unit_id, unit_name, unit_abbreviation, quantity_in_base_unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            $updS2       = $pdo->prepare('UPDATE stock SET quantity = quantity - ? WHERE product_id = ?');
+            $getStockB2  = $pdo->prepare('SELECT quantity FROM stock WHERE product_id = ?');
+            $updBatch2   = $pdo->prepare('UPDATE stock_batches SET quantity = quantity - ? WHERE id = ?');
+            $delBatch2   = $pdo->prepare('DELETE FROM stock_batches WHERE id = ?');
+            $getBatch2F  = $pdo->prepare('SELECT id, expiry_date, quantity FROM stock_batches WHERE product_id = ? AND quantity > 0 ORDER BY expiry_date ASC');
+            $recMov2     = $pdo->prepare('INSERT INTO stock_movements (product_id, movement_type, quantity, quantity_before, quantity_after, reference_type, reference_id, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+
+            foreach ($preparedItems as $it2) {
+                $pid2   = $it2['pid'];
+                $qty2   = $it2['qty'];
+                $price2 = $it2['price'];
+
+                $getStockB2->execute([$pid2]);
+                $qtyBefore2 = (float)($getStockB2->fetchColumn() ?? 0);
+
+                $itemTotal2  = $price2 * $qty2;
+                $itemCost2   = $it2['costPrice'] * $qty2;
+                $itemProfit2 = $itemTotal2 - $itemCost2;
+                $qib2        = $it2['quantityInBaseUnit'];
+
+                if ($it2['hasExpiry']) {
+                    $getBatch2F->execute([$pid2]);
+                    $batches3   = $getBatch2F->fetchAll();
+                    $remaining3 = $qib2;
+                    $firstBatchId   = null;
+                    $firstExpiry    = null;
+
+                    foreach ($batches3 as $b3) {
+                        if ($remaining3 <= 0) break;
+                        $bid3  = (int)$b3['id'];
+                        $bqty3 = (float)$b3['quantity'];
+                        $exp3  = $b3['expiry_date'];
+                        if ($firstBatchId === null) { $firstBatchId = $bid3; $firstExpiry = $exp3; }
+                        $take3 = min($remaining3, $bqty3);
+                        $updBatch2->execute([$take3, $bid3]);
+                        if ($bqty3 - $take3 <= 0) { $delBatch2->execute([$bid3]); }
+                        $remaining3 -= $take3;
+                    }
+
+                    $insI2->execute([$receiptId, $pid2, $it2['productName'], $qty2, $price2, $itemTotal2, $it2['costPrice'], $itemProfit2, $firstBatchId, $firstExpiry, $it2['unitId'], $it2['unitName'], $it2['unitAbbr'], $qib2]);
+                } else {
+                    $insI2->execute([$receiptId, $pid2, $it2['productName'], $qty2, $price2, $itemTotal2, $it2['costPrice'], $itemProfit2, null, null, $it2['unitId'], $it2['unitName'], $it2['unitAbbr'], $qib2]);
+                }
+
+                $updS2->execute([$qib2, $pid2]);
+                $qtyAfter2 = $qtyBefore2 - $qib2;
+                $recMov2->execute([$pid2, 'receipt_edit_addition', $qib2, $qtyBefore2, $qtyAfter2, 'receipt', $receiptId, "Added to receipt #{$receipt['invoice_number']} via edit", $_SESSION['user_id']]);
+            }
+
+            // Recalculate receipt totals
+            $totStmt = $pdo->prepare('SELECT SUM(total_price) as sub, SUM(cost_price * quantity) as tc FROM receipt_items WHERE receipt_id = ?');
+            $totStmt->execute([$receiptId]);
+            $totRow  = $totStmt->fetch();
+            $newSub  = (float)($totRow['sub'] ?? 0);
+            $newCost = (float)($totRow['tc']  ?? 0);
+            $disc    = (float)$receipt['discount'];
+            $newTotal   = max(0, $newSub - $disc);
+            $newProfit  = $newTotal - $newCost;
+            $newMargin  = $newSub > 0 ? ($newProfit / $newSub) * 100 : 0;
+
+            $pdo->prepare('UPDATE receipts SET subtotal=?, total=?, total_cost=?, total_profit=?, profit_margin=? WHERE id=?')
+                ->execute([$newSub, $newTotal, $newCost, $newProfit, $newMargin, $receiptId]);
+
+            $pdo->commit();
+
+            // Return the full updated receipt
+            $rOut = $pdo->prepare('SELECT * FROM receipts WHERE id = ?');
+            $rOut->execute([$receiptId]);
+            $updatedReceipt = $rOut->fetch();
+            $iOut = $pdo->prepare('SELECT ri.*, COALESCE(ri.product_name, p.name, "Deleted Product") as product_name, COALESCE(p.sku, "N/A") as sku FROM receipt_items ri LEFT JOIN products p ON ri.product_id = p.id WHERE ri.receipt_id = ?');
+            $iOut->execute([$receiptId]);
+            $updatedReceipt['items'] = $iOut->fetchAll();
+
+            echo json_encode($updatedReceipt);
+        } catch (Throwable $ex) {
+            $pdo->rollBack();
+            http_response_code(500);
+            error_log('Receipt edit error: ' . $ex->getMessage());
+            echo json_encode(['error' => 'Failed to update receipt: ' . $ex->getMessage()]);
+        }
+        exit;
+    }
+
     http_response_code(405);
     echo json_encode(['error' => 'Method not allowed']);
 } catch (Throwable $e) {

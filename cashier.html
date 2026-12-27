@@ -153,6 +153,40 @@
 
     .spinner{text-align:center;padding:52px 24px;color:#64748b;}
     .spinner i{font-size:36px;display:block;margin-bottom:10px;opacity:.6;}
+
+    /* ── Edit Receipt button on history cards ───────────────── */
+    .rc-actions{display:flex;gap:6px;margin-top:8px;}
+    .btn-edit-receipt{background:#1e3a5f;border:1.5px solid var(--accent,#3b82f6);color:var(--accent,#3b82f6);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;}
+    .btn-edit-receipt:active{opacity:.8;}
+
+    /* ── Edit Receipt sheet ──────────────────────────────────── */
+    .edit-sheet-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:450;}
+    .edit-sheet-backdrop.show{display:block;}
+    .edit-receipt-sheet{position:fixed;left:0;right:0;bottom:0;top:0;background:#0f172a;z-index:451;overflow-y:auto;transform:translateY(100%);transition:transform .28s ease;}
+    .edit-receipt-sheet.open{transform:translateY(0);}
+    .edit-sheet-header{background:#1e293b;padding:14px 16px;border-bottom:1px solid #334155;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+    .edit-sheet-header h2{font-size:16px;font-weight:800;margin:0;flex:1;}
+    .edit-sheet-close{background:none;border:none;color:#94a3b8;font-size:24px;cursor:pointer;padding:4px;line-height:1;}
+    .edit-sheet-meta{font-size:12px;color:#94a3b8;padding:10px 16px 0;line-height:1.6;}
+    .edit-section-title{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;padding:14px 16px 6px;}
+    .edit-items-table{width:100%;border-collapse:collapse;font-size:12px;margin:0 16px;width:calc(100% - 32px);}
+    .edit-items-table th{background:#1e293b;color:#94a3b8;text-align:left;padding:7px 8px;border:1px solid #334155;font-weight:700;}
+    .edit-items-table td{padding:7px 8px;border:1px solid #334155;color:#f1f5f9;vertical-align:top;}
+    .edit-items-table tr:nth-child(even) td{background:#1a2740;}
+    .edit-cart-item{background:#1e293b;border-radius:10px;padding:10px 12px;margin:0 16px 8px;border:1px solid #334155;display:flex;align-items:center;gap:10px;}
+    .edit-ci-info{flex:1;min-width:0;}
+    .edit-ci-name{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .edit-ci-unit{font-size:11px;color:var(--accent,#3b82f6);font-weight:700;margin-top:1px;}
+    .edit-ci-price{font-size:12px;color:#94a3b8;margin-top:2px;}
+    .edit-remove-btn{background:none;border:none;color:#ef4444;font-size:20px;cursor:pointer;padding:4px;line-height:1;flex-shrink:0;}
+    .edit-subtotal-bar{background:#1e293b;border-top:1.5px solid #334155;border-bottom:1.5px solid #334155;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;margin-top:8px;}
+    .edit-subtotal-label{font-size:14px;font-weight:700;color:#94a3b8;}
+    .edit-subtotal-val{font-size:18px;font-weight:800;color:#22c55e;}
+    .edit-actions{display:flex;gap:8px;padding:14px 16px;padding-bottom:28px;}
+    .edit-btn-save{flex:1;background:var(--accent,#3b82f6);border:none;color:#fff;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;}
+    .edit-btn-save-print{flex:1;background:#22c55e;border:none;color:#fff;border-radius:12px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;}
+    .edit-btn-cancel{background:#334155;border:none;color:#94a3b8;border-radius:12px;padding:14px;font-size:15px;font-weight:600;cursor:pointer;}
+    .edit-btn-save:active,.edit-btn-save-print:active,.edit-btn-cancel:active{opacity:.82;}
   </style>
 </head>
 <body>
@@ -300,6 +334,55 @@
     </div>
   </div>
 
+  <!-- ── Edit Receipt Sheet ───────────────────────────────── -->
+  <div class="edit-sheet-backdrop" id="edit-sheet-backdrop" onclick="closeEditSheet()"></div>
+  <div class="edit-receipt-sheet" id="edit-receipt-sheet" role="dialog" aria-modal="true" aria-label="Edit receipt">
+    <div class="edit-sheet-header">
+      <h2 id="edit-sheet-title">Edit Receipt</h2>
+      <button class="edit-sheet-close" onclick="closeEditSheet()" aria-label="Close">&times;</button>
+    </div>
+    <div class="edit-sheet-meta" id="edit-sheet-meta"></div>
+
+    <div class="edit-section-title">Current Items</div>
+    <div style="padding:0 16px 4px;overflow-x:auto;">
+      <table class="edit-items-table" id="edit-current-items-table">
+        <thead>
+          <tr>
+            <th>Item</th><th>Qty</th><th>Unit</th><th style="text-align:right;">Price</th><th style="text-align:right;">Total</th>
+          </tr>
+        </thead>
+        <tbody id="edit-current-items-body"></tbody>
+      </table>
+    </div>
+
+    <div class="edit-section-title">Add Items</div>
+    <div class="search-bar" style="padding:4px 12px 6px;">
+      <div class="search-wrap">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" id="edit-prod-search" class="search-inp"
+               placeholder="Search products…" autocomplete="off"
+               aria-label="Search products to add"
+               oninput="filterEditProducts()">
+      </div>
+    </div>
+    <div class="cat-scroll" id="edit-cat-scroll" style="display:none;"></div>
+    <div class="product-grid" id="edit-prod-grid"></div>
+
+    <div class="edit-section-title" id="edit-cart-heading" style="display:none;">Items to Add</div>
+    <div id="edit-cart-list"></div>
+
+    <div class="edit-subtotal-bar" id="edit-subtotal-bar" style="display:none;">
+      <span class="edit-subtotal-label">Adding:</span>
+      <span class="edit-subtotal-val" id="edit-subtotal-val">GH₵ 0.00</span>
+    </div>
+
+    <div class="edit-actions">
+      <button class="edit-btn-cancel" onclick="closeEditSheet()">Cancel</button>
+      <button class="edit-btn-save" id="edit-save-btn" onclick="saveEditReceipt(false)"><i class="bi bi-floppy"></i> Save</button>
+      <button class="edit-btn-save-print" id="edit-save-print-btn" onclick="saveEditReceipt(true)"><i class="bi bi-printer"></i> Save &amp; Print</button>
+    </div>
+  </div>
+
   <!-- ── Unit picker sheet ─────────────────────────────────── -->
   <div class="sheet-backdrop" id="sheet-backdrop" onclick="closeUnitSheet()"></div>
   <div class="unit-sheet" id="unit-sheet" role="dialog" aria-modal="true" aria-label="Choose unit">
@@ -332,6 +415,10 @@ let currentUser = null;
 let allProducts = [];
 let unitGroups  = {};   // product_id -> [units]
 let cart        = [];   // lines: {id, unit_id, unitName, price, conv, qty}
+let editCart        = [];   // items to add to an existing receipt
+let editReceiptId   = null;
+let editReceiptData = null;
+let activeEditCategory = 'all';
 let activeCategory = 'all';
 let payMethod   = 'cash';
 let companyInfo = { name:'ShelfSense', subtitle:'POS & Inventory', location:'', phone:'', logo:'assets/shelfsense-logo.jpeg' };
@@ -958,10 +1045,345 @@ async function loadHistory() {
           ${esc(r.payment_method || 'cash')} &nbsp;·&nbsp;
           ${fmtRelative(r.created_at)}
         </div>
+        <div class="rc-actions">
+          <button class="btn-edit-receipt" onclick="openEditSheet(${r.id})">
+            <i class="bi bi-pencil-square"></i> Edit
+          </button>
+        </div>
       </div>
     `).join('');
   } catch(e) {
     el.innerHTML = '<div class="spinner" style="color:#ef4444;"><i class="bi bi-wifi-off"></i>Failed to load history</div>';
+  }
+}
+
+// ── Edit Receipt ─────────────────────────────────────────────
+function showToast(msg, type) { toast(msg, type || 'info'); }
+
+async function openEditSheet(receiptId) {
+  editReceiptId   = receiptId;
+  editCart        = [];
+  editReceiptData = null;
+  activeEditCategory = 'all';
+
+  // Show sheet immediately with a loading indicator
+  document.getElementById('edit-sheet-backdrop').classList.add('show');
+  document.getElementById('edit-receipt-sheet').classList.add('open');
+  document.getElementById('edit-current-items-body').innerHTML =
+    '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:18px;">Loading…</td></tr>';
+  document.getElementById('edit-sheet-meta').textContent = '';
+  document.getElementById('edit-sheet-title').textContent = 'Edit Receipt';
+  document.getElementById('edit-cart-list').innerHTML = '';
+  document.getElementById('edit-cart-heading').style.display = 'none';
+  document.getElementById('edit-subtotal-bar').style.display = 'none';
+  document.getElementById('edit-prod-search').value = '';
+
+  const receipt = await api('api/receipts.php?id=' + receiptId);
+  if (!receipt || receipt.error) {
+    toast('Could not load receipt', 'error');
+    closeEditSheet();
+    return;
+  }
+  editReceiptData = receipt;
+
+  // Header
+  document.getElementById('edit-sheet-title').textContent = '#' + esc(receipt.invoice_number);
+  const datePart = receipt.created_at ? receipt.created_at.split(' ')[0] : '';
+  document.getElementById('edit-sheet-meta').innerHTML =
+    `<strong>${esc(receipt.customer_name || 'Walk-in Customer')}</strong> &nbsp;·&nbsp; ${esc(datePart)} &nbsp;·&nbsp; ${esc(receipt.payment_method || 'cash')}`;
+
+  // Current items table
+  const items = receipt.items || [];
+  if (items.length === 0) {
+    document.getElementById('edit-current-items-body').innerHTML =
+      '<tr><td colspan="5" style="color:#64748b;text-align:center;">No items</td></tr>';
+  } else {
+    document.getElementById('edit-current-items-body').innerHTML = items.map(it => `
+      <tr>
+        <td>${esc(it.product_name)}</td>
+        <td>${esc(it.quantity)}</td>
+        <td>${esc(it.unit_abbreviation || it.unit_name || '—')}</td>
+        <td style="text-align:right;">${fmt(it.unit_price)}</td>
+        <td style="text-align:right;">${fmt(it.total_price)}</td>
+      </tr>`).join('');
+  }
+
+  renderEditGrid();
+}
+
+function closeEditSheet() {
+  editCart        = [];
+  editReceiptId   = null;
+  editReceiptData = null;
+  document.getElementById('edit-sheet-backdrop').classList.remove('show');
+  document.getElementById('edit-receipt-sheet').classList.remove('open');
+}
+
+function filterEditProducts() {
+  activeEditCategory = 'all';
+  renderEditGrid();
+}
+
+function renderEditGrid() {
+  const q = (document.getElementById('edit-prod-search').value || '').toLowerCase().trim();
+  let items = allProducts;
+  if (q) items = items.filter(p => p.name.toLowerCase().includes(q) || (p.sku||'').toLowerCase().includes(q));
+
+  const el = document.getElementById('edit-prod-grid');
+  if (items.length === 0) {
+    el.innerHTML = '<div class="spinner" style="color:#64748b;"><i class="bi bi-search"></i>No products found</div>';
+    return;
+  }
+
+  el.innerHTML = items.map(p => {
+    const qty   = parseInt(p.quantity) || 0;
+    const price = parseFloat(p.unit_price) || 0;
+    const oos   = qty <= 0;
+    const low   = !oos && qty <= (parseInt(p.reorder_point) || 10);
+    const inEdit = editCart.filter(c => c.id === p.id);
+    const multiUnit = (unitGroups[p.id] || []).length > 1;
+    const cls   = ['prod-card', oos ? 'oos' : low ? 'low' : '', inEdit.length ? 'in-cart-card' : ''].filter(Boolean).join(' ');
+    const sLbl  = oos ? 'Out of stock' : low ? `⚠ ${qty} left` : `${qty} in stock`;
+    const sCls  = oos ? 'oos' : low ? 'low' : '';
+    const pillQty = inEdit.reduce((s,c) => s + c.qty, 0);
+    return `<div class="${cls}" id="epc-${p.id}"
+              ${oos ? '' : `onclick="addToEditCart(${p.id})" role="button" tabindex="0" aria-label="Add ${esc(p.name)} to edit cart"`}>
+      ${inEdit.length ? `<span class="cart-pill" aria-label="${pillQty} added">${pillQty}</span>` : ''}
+      <div class="pname">${esc(p.name)}</div>
+      <div class="pprice">${multiUnit ? 'from ' : ''}${fmt(price)}</div>
+      <div class="pstock ${sCls}">${sLbl}</div>
+    </div>`;
+  }).join('');
+}
+
+function openEditUnitSheet(productId) {
+  const p     = allProducts.find(x => x.id === productId);
+  const units = (unitGroups[productId] || []).slice().sort((a,b) => (b.is_base_unit?1:0) - (a.is_base_unit?1:0));
+  if (!p || units.length === 0) return;
+
+  document.getElementById('sheet-title').textContent = p.name;
+  document.getElementById('sheet-sub').textContent   = 'How are you selling it?';
+  document.getElementById('sheet-units').innerHTML   = units.map(u => {
+    const conv = parseFloat(u.conversion_factor) || 1;
+    const sub  = u.is_base_unit ? 'Base unit' : `= ${conv} base units`;
+    return `<button class="unit-btn" onclick="addToEditCart(${productId}, ${u.id}); closeUnitSheet();">
+      <span class="u-left">
+        <span class="u-name">${esc(u.unit_name)} (${esc(u.unit_abbreviation)})</span>
+        <div class="u-sub">${sub}</div>
+      </span>
+      <span class="u-price">${fmt(u.unit_price)}</span>
+    </button>`;
+  }).join('');
+
+  document.getElementById('sheet-backdrop').classList.add('show');
+  document.getElementById('unit-sheet').classList.add('show');
+}
+
+function editUsedBaseUnits(productId) {
+  return editCart.filter(c => c.id === productId).reduce((s,c) => s + c.qty * c.conv, 0);
+}
+
+function addToEditCart(productId, unitId) {
+  const p = allProducts.find(x => x.id === productId);
+  if (!p || parseInt(p.quantity) <= 0) return;
+
+  const units = unitGroups[productId] || [];
+  let unit = null;
+
+  if (unitId) {
+    unit = units.find(u => u.id == unitId);
+  } else if (units.length === 1) {
+    unit = units[0];
+  } else if (units.length > 1) {
+    openEditUnitSheet(productId);
+    return;
+  }
+  if (!unit) unit = { id: null, unit_name: 'Unit', unit_abbreviation: 'unit', unit_price: p.unit_price, conversion_factor: 1 };
+
+  const conv          = parseFloat(unit.conversion_factor) || 1;
+  const price         = parseFloat(unit.unit_price) || 0;
+  const availableBase = parseInt(p.quantity) || 0;
+
+  if (editUsedBaseUnits(productId) + conv > availableBase) {
+    toast('Not enough stock for ' + unit.unit_name, 'error');
+    return;
+  }
+
+  const line = editCart.find(c => c.id === productId && (c.unit_id || null) == (unit.id || null));
+  if (line) line.qty++;
+  else editCart.push({
+    id: productId, unit_id: unit.id || null,
+    unitName: unit.unit_name, unitAbbr: unit.unit_abbreviation,
+    price, conv, qty: 1
+  });
+
+  const card = document.getElementById('epc-' + productId);
+  if (card) {
+    card.classList.remove('flash-add');
+    void card.offsetWidth;
+    card.classList.add('flash-add', 'in-cart-card');
+    setTimeout(() => card.classList.remove('flash-add'), 350);
+    // Update or add pill
+    let pill = card.querySelector('.cart-pill');
+    const pillQty = editCart.filter(c => c.id === productId).reduce((s,c) => s + c.qty, 0);
+    if (!pill) { pill = document.createElement('span'); pill.className = 'cart-pill'; card.prepend(pill); }
+    pill.textContent = pillQty;
+  }
+
+  renderEditCartList();
+  toast(`${unit.unit_name} of ${p.name} added`, 'success', 1000);
+}
+
+function removeFromEditCart(productId, unitId) {
+  editCart = editCart.filter(c => !(c.id === productId && (c.unit_id||null) == (unitId||null)));
+  // Update pill on grid card
+  const card = document.getElementById('epc-' + productId);
+  if (card) {
+    const pill = card.querySelector('.cart-pill');
+    const stillIn = editCart.filter(c => c.id === productId);
+    if (!stillIn.length) { if (pill) pill.remove(); card.classList.remove('in-cart-card'); }
+    else { if (pill) pill.textContent = stillIn.reduce((s,c) => s + c.qty, 0); }
+  }
+  renderEditCartList();
+}
+
+function renderEditCartList() {
+  const heading  = document.getElementById('edit-cart-heading');
+  const listEl   = document.getElementById('edit-cart-list');
+  const subBar   = document.getElementById('edit-subtotal-bar');
+  const subVal   = document.getElementById('edit-subtotal-val');
+
+  if (editCart.length === 0) {
+    heading.style.display = 'none';
+    listEl.innerHTML = '';
+    subBar.style.display = 'none';
+    return;
+  }
+
+  heading.style.display = 'block';
+  listEl.innerHTML = editCart.map(item => {
+    const pName = allProducts.find(p => p.id === item.id)?.name || '';
+    return `<div class="edit-cart-item">
+      <div class="edit-ci-info">
+        <div class="edit-ci-name">${esc(pName)}</div>
+        <div class="edit-ci-unit">${esc(item.unitName)}</div>
+        <div class="edit-ci-price">${fmt(item.price)} × ${item.qty} = <strong>${fmt(item.price * item.qty)}</strong></div>
+      </div>
+      <button class="edit-remove-btn" onclick="removeFromEditCart(${item.id},${item.unit_id||'null'})" aria-label="Remove">
+        <i class="bi bi-x-circle-fill"></i>
+      </button>
+    </div>`;
+  }).join('');
+
+  const total = editCart.reduce((s,c) => s + c.price * c.qty, 0);
+  subVal.textContent = 'GH₵ ' + total.toFixed(2);
+  subBar.style.display = 'flex';
+}
+
+async function saveEditReceipt(andPrint) {
+  if (editCart.length === 0) { toast('No items to add', 'info'); return; }
+
+  const saveBtn      = document.getElementById('edit-save-btn');
+  const savePrintBtn = document.getElementById('edit-save-print-btn');
+  saveBtn.disabled      = true;
+  savePrintBtn.disabled = true;
+  saveBtn.textContent   = 'Saving…';
+
+  const payload = {
+    id:        editReceiptId,
+    new_items: editCart.map(i => ({
+      product_id: i.id,
+      unit_id:    i.unit_id,
+      quantity:   i.qty,
+      unit_price: i.price
+    }))
+  };
+
+  try {
+    const updated = await api('api/receipts.php', { method: 'PUT', body: JSON.stringify(payload) });
+
+    if (!updated || updated.error) {
+      toast(updated?.error || 'Could not save changes', 'error', 4000);
+      saveBtn.disabled      = false;
+      savePrintBtn.disabled = false;
+      saveBtn.innerHTML     = '<i class="bi bi-floppy"></i> Save';
+      return;
+    }
+
+    toast('Receipt updated', 'success');
+    closeEditSheet();
+    loadHistory();
+    loadProducts();
+
+    if (andPrint) {
+      printReceiptData(updated);
+    }
+  } catch (e) {
+    toast('Connection error — try again', 'error', 4000);
+    saveBtn.disabled      = false;
+    savePrintBtn.disabled = false;
+    saveBtn.innerHTML     = '<i class="bi bi-floppy"></i> Save';
+  }
+}
+
+function printReceiptData(receipt) {
+  const ci = companyInfo;
+  const items = (receipt.items || []);
+  const rows  = items.map(it => `
+    <tr>
+      <td style="border:1px solid #000;padding:4px 6px;">${String(it.product_name||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</td>
+      <td style="border:1px solid #000;padding:4px 6px;text-align:center;">${it.quantity}</td>
+      <td style="border:1px solid #000;padding:4px 6px;text-align:center;">${it.unit_abbreviation||it.unit_name||''}</td>
+      <td style="border:1px solid #000;padding:4px 6px;text-align:right;">GH₵${parseFloat(it.unit_price||0).toFixed(2)}</td>
+      <td style="border:1px solid #000;padding:4px 6px;text-align:right;">GH₵${parseFloat(it.total_price||0).toFixed(2)}</td>
+    </tr>`).join('');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+    <title>Receipt ${receipt.invoice_number||''}</title>
+    <style>
+      body{font-family:'Courier New',monospace;font-size:12px;margin:0;padding:12px;width:72mm;}
+      h2{font-size:15px;margin:4px 0;text-align:center;}
+      p{margin:2px 0;text-align:center;font-size:11px;}
+      .divider{border-top:1px dashed #000;margin:6px 0;}
+      table{width:100%;border-collapse:collapse;font-size:11px;}
+      th{border:1px solid #000;padding:4px 6px;background:#eee;}
+      .total-row{font-weight:bold;}
+      @media print{body{margin:0;padding:4px;}}
+    </style>
+  </head><body>
+    <h2>${String(ci.name||'ShelfSense').replace(/&/g,'&amp;')}</h2>
+    <p>${String(ci.location||'').replace(/&/g,'&amp;')}</p>
+    <p>${String(ci.phone||'').replace(/&/g,'&amp;')}</p>
+    <div class="divider"></div>
+    <p><strong>Invoice:</strong> ${String(receipt.invoice_number||'').replace(/&/g,'&amp;')}</p>
+    <p><strong>Customer:</strong> ${String(receipt.customer_name||'Walk-in').replace(/&/g,'&amp;')}</p>
+    <p><strong>Date:</strong> ${String(receipt.created_at||'').split(' ')[0]}</p>
+    <div class="divider"></div>
+    <table>
+      <thead><tr>
+        <th style="border:1px solid #000;padding:4px 6px;">Item</th>
+        <th style="border:1px solid #000;padding:4px 6px;">Qty</th>
+        <th style="border:1px solid #000;padding:4px 6px;">Unit</th>
+        <th style="border:1px solid #000;padding:4px 6px;">Price</th>
+        <th style="border:1px solid #000;padding:4px 6px;">Total</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="divider"></div>
+    <table>
+      <tr class="total-row"><td colspan="4">TOTAL</td><td style="text-align:right;">GH₵${parseFloat(receipt.total||0).toFixed(2)}</td></tr>
+      <tr><td colspan="4">Payment</td><td style="text-align:right;">${String(receipt.payment_method||'cash')}</td></tr>
+    </table>
+    <div class="divider"></div>
+    <p>Thank you for your purchase!</p>
+  </body></html>`;
+
+  const w = window.open('', '_blank', 'width=400,height=600');
+  if (w) {
+    w.document.write(html);
+    w.document.close();
+    w.focus();
+    setTimeout(() => { w.print(); }, 400);
   }
 }
 
