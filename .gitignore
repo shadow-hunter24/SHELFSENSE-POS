@@ -5,6 +5,7 @@ desktop/node_modules/
 # Database (don't push live data)
 data/stocktracker.sqlite
 data/login_attempts.json
+data/license_cache.json
 
 # First-run setup file — contains auto-generated admin password, must never be committed
 data/FIRST_RUN_PASSWORD.txt
