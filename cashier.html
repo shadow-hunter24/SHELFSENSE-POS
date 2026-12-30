@@ -215,7 +215,7 @@
 
     /* ── Qty picker sheet ───────────────────────────────────── */
     .qty-sheet{position:fixed;left:0;right:0;bottom:0;background:#1e293b;border-top:2px solid var(--accent,#3b82f6);border-radius:20px 20px 0 0;z-index:402;padding:20px 20px 32px;transform:translateY(100%);transition:transform .25s ease;}
-    .qty-sheet.show{transform:translateY(0);}
+    .qty-sheet.show{transform:translateY(0);bottom:env(keyboard-inset-height,0px);}
     .qty-sheet-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:401;}
     .qty-sheet-backdrop.show{display:block;}
     .qty-sheet-title{font-size:16px;font-weight:800;margin-bottom:2px;}
@@ -905,7 +905,7 @@ function openQtyPickerSheet(productId, unitId, mode = 'cart') {
 
   document.getElementById('qty-sheet-backdrop').classList.add('show');
   document.getElementById('qty-picker-sheet').classList.add('show');
-  setTimeout(() => inp.focus(), 300);
+  setTimeout(() => { inp.focus(); inp.select(); }, 400);
 }
 
 function closeQtyPickerSheet() {
