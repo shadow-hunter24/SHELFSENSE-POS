@@ -873,10 +873,12 @@ function closeUnitSheet() {
 let _qpProductId = null;
 let _qpUnitId    = null;
 let _qpMaxQty    = 1;
+let _qpMode      = 'cart'; // 'cart' or 'editcart'
 
-function openQtyPickerSheet(productId, unitId) {
+function openQtyPickerSheet(productId, unitId, mode = 'cart') {
   const p = allProducts.find(x => x.id === productId);
   if (!p) return;
+  _qpMode = mode;
 
   const units = unitGroups[productId] || [];
   let unit = unitId ? units.find(u => u.id == unitId) : (units.length === 1 ? units[0] : null);
@@ -934,6 +936,26 @@ function confirmQtyPicker() {
 
   const conv  = parseFloat(unit.conversion_factor) || 1;
   const price = parseFloat(unit.unit_price) || 0;
+
+  if (_qpMode === 'editcart') {
+    // Write to editCart instead of main cart
+    const existing = editCart.find(c => c.id === _qpProductId && (c.unit_id||null) == (unit.id||null));
+    if (existing) {
+      existing.qty = qty;
+    } else {
+      editCart.push({
+        id: _qpProductId, unit_id: unit.id || null,
+        unitName: unit.unit_name, unitAbbr: unit.unit_abbreviation,
+        price, conv, qty
+      });
+    }
+    closeQtyPickerSheet();
+    closeUnitSheet();
+    renderEditCartList();
+    toast(`${qty} × ${unit.unit_name} of ${p.name} added`, 'success', 1200);
+    _qpProductId = null; _qpUnitId = null;
+    return;
+  }
 
   const existing = cart.find(c => c.id === _qpProductId && (c.unit_id||null) == (unit.id||null));
   if (existing) {
@@ -1515,13 +1537,23 @@ function renderEditGrid() {
     const sCls  = oos ? 'oos' : low ? 'low' : '';
     const pillQty = inEdit.reduce((s,c) => s + c.qty, 0);
     return `<div class="${cls}" id="epc-${p.id}"
-              ${oos ? '' : `onclick="addToEditCart(${p.id})" role="button" tabindex="0" aria-label="Add ${esc(p.name)} to edit cart"`}>
+              ${oos ? '' : `onclick="openEditProductPicker(${p.id})" role="button" tabindex="0" aria-label="Add ${esc(p.name)} to edit cart"`}>
       ${inEdit.length ? `<span class="cart-pill" aria-label="${pillQty} added">${pillQty}</span>` : ''}
       <div class="pname">${esc(p.name)}</div>
       <div class="pprice">${multiUnit ? 'from ' : ''}${fmt(price)}</div>
       <div class="pstock ${sCls}">${sLbl}</div>
     </div>`;
   }).join('');
+}
+
+function openEditProductPicker(productId) {
+  const units = unitGroups[productId] || [];
+  if (units.length > 1) {
+    openEditUnitSheet(productId);
+  } else {
+    const unitId = units.length === 1 ? units[0].id : null;
+    openQtyPickerSheet(productId, unitId, 'editcart');
+  }
 }
 
 function openEditUnitSheet(productId) {
@@ -1534,7 +1566,7 @@ function openEditUnitSheet(productId) {
   document.getElementById('sheet-units').innerHTML   = units.map(u => {
     const conv = parseFloat(u.conversion_factor) || 1;
     const sub  = u.is_base_unit ? 'Base unit' : `= ${conv} base units`;
-    return `<button class="unit-btn" onclick="addToEditCart(${productId}, ${u.id}); closeUnitSheet();">
+    return `<button class="unit-btn" onclick="openQtyPickerSheet(${productId}, ${u.id}, 'editcart'); closeUnitSheet();">
       <span class="u-left">
         <span class="u-name">${esc(u.unit_name)} (${esc(u.unit_abbreviation)})</span>
         <div class="u-sub">${sub}</div>
