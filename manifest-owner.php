@@ -1,11 +1,10 @@
 <?php
 header('Content-Type: application/manifest+json');
-// scope = owner.html only — this PWA only controls /owner.html
-// so it never intercepts /cashier.html
 echo json_encode([
-    'name'             => 'ShelfSense POS — Owner',
+    'id'               => '/owner',
+    'name'             => 'ShelfSense POS – Owner',
     'short_name'       => 'Owner',
-    'description'      => 'Owner dashboard for ShelfSense POS — sales, alerts, staff and prices',
+    'description'      => 'Owner dashboard for ShelfSense POS – sales, alerts, staff and prices',
     'start_url'        => 'owner.html',
     'scope'            => 'owner.html',
     'display'          => 'standalone',
