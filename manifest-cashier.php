@@ -1,12 +1,13 @@
 <?php
 header('Content-Type: application/manifest+json');
+$base = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'];
 echo json_encode([
-    'id'               => '/cashier',
+    'id'               => $base . '/cashier',
     'name'             => 'ShelfSense POS – Cashier',
     'short_name'       => 'ShelfSense Cashier',
     'description'      => 'Fast mobile point of sale for ShelfSense POS staff',
-    'start_url'        => 'cashier.html',
-    'scope'            => 'cashier.html',
+    'start_url'        => '/cashier.html',
+    'scope'            => '/',
     'display'          => 'standalone',
     'orientation'      => 'portrait',
     'background_color' => '#0f172a',

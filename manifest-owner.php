@@ -1,12 +1,13 @@
 <?php
 header('Content-Type: application/manifest+json');
+$base = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'];
 echo json_encode([
-    'id'               => '/owner',
+    'id'               => $base . '/owner',
     'name'             => 'ShelfSense POS – Owner',
     'short_name'       => 'ShelfSense Owner',
     'description'      => 'Owner dashboard for ShelfSense POS – sales, alerts, staff and prices',
-    'start_url'        => 'owner.html',
-    'scope'            => 'owner.html',
+    'start_url'        => '/owner.html',
+    'scope'            => '/',
     'display'          => 'standalone',
     'orientation'      => 'portrait',
     'background_color' => '#0f172a',
