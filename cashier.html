@@ -309,9 +309,15 @@
            onerror="this.style.display='none'">
       <h1 id="top-title">Products</h1>
     </div>
-    <div class="user-pill" id="user-pill" onclick="showLogoutBanner()" aria-label="Signed in user">
-      <i class="bi bi-person-circle"></i>
-      <span id="user-name">—</span>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button id="top-refresh-btn" onclick="topBarRefresh()" aria-label="Refresh"
+        style="background:none;border:none;color:#94a3b8;font-size:20px;padding:4px 8px;cursor:pointer;display:flex;align-items:center;">
+        <i class="bi bi-arrow-clockwise"></i>
+      </button>
+      <div class="user-pill" id="user-pill" onclick="showLogoutBanner()" aria-label="Signed in user">
+        <i class="bi bi-person-circle"></i>
+        <span id="user-name">—</span>
+      </div>
     </div>
   </div>
 
@@ -1791,8 +1797,19 @@ function switchTab(tab) {
   });
   const titles = { sell: companyInfo.name, cart: 'Cart', history: 'My Receipts' };
   document.getElementById('top-title').textContent = titles[tab] || '';
+  // Show refresh button only on sell and history tabs
+  const refreshBtn = document.getElementById('top-refresh-btn');
+  if (refreshBtn) refreshBtn.style.display = (tab === 'sell' || tab === 'history') ? 'flex' : 'none';
   if (tab === 'cart')    renderCart();
   if (tab === 'history') loadHistory();
+}
+
+function topBarRefresh() {
+  const btn = document.getElementById('top-refresh-btn');
+  if (btn) { btn.style.opacity = '0.4'; setTimeout(() => btn.style.opacity = '1', 600); }
+  const currentTab = [...document.querySelectorAll('.tab')].find(t => t.classList.contains('active'))?.id?.replace('tab-','');
+  if (currentTab === 'sell') loadProducts();
+  if (currentTab === 'history') loadHistory();
 }
 
 // -- License check --------------------------------------------------
