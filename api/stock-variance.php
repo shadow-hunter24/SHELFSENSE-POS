@@ -33,8 +33,10 @@ try {
                                        AND sm2.movement_type = "addition"
                                        AND sm2.reference_type != "receipt_delete")), 0)         AS total_restocked,
                 COALESCE((SELECT SUM(quantity) FROM stock_movements
-                          WHERE product_id = p.id AND movement_type = "deduction"
-                            AND reference_type = "receipt"), 0)                         AS sold_qty,
+                          WHERE product_id = p.id AND (
+                            (movement_type = "deduction" AND reference_type = "receipt")
+                            OR movement_type = "receipt_edit_addition"
+                          )), 0)                         AS sold_qty,
                 COALESCE((SELECT SUM(quantity) FROM stock_movements
                           WHERE product_id = p.id AND movement_type = "deduction"
                             AND (reference_type = "manual" OR reference_type IS NULL)), 0) AS manual_deductions,
