@@ -123,28 +123,8 @@ try {
         $stmt->execute([$since . ' 00:00:00']);
         $suspicious = $stmt->fetchAll();
 
-        // Large single-receipt deductions (qty >= 20 in one go)
-        $stmtLarge = $pdo->prepare('
-            SELECT
-                sm.*,
-                p.name  AS product_name,
-                p.sku,
-                u.username AS done_by
-            FROM stock_movements sm
-            JOIN products p ON sm.product_id = p.id
-            LEFT JOIN users u ON sm.created_by = u.id
-            WHERE sm.created_at >= ?
-              AND sm.movement_type = "deduction"
-              AND sm.reference_type = "receipt"
-              AND sm.quantity >= 20
-            ORDER BY sm.created_at DESC
-        ');
-        $stmtLarge->execute([$since . ' 00:00:00']);
-        $largeDeductions = $stmtLarge->fetchAll();
-
         echo json_encode([
             'manual_deductions' => $suspicious,
-            'large_deductions'  => $largeDeductions,
             'period_days'       => $days,
         ]);
         exit;
