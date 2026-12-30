@@ -27,5 +27,4 @@ $LICENSE_CONFIG = [
     'client_id'   => 'c-f trading ent',
     'gist_url'    => 'https://gist.githubusercontent.com/shadow-hunter24/1fd75b1595996b2413cf3ff21552be43/raw/license.json',
     'cache_hours' => 0,     // always fetch live from gist on every request
-    'grace_hours' => 72,    // keep working for 3 days if server unreachable
 ];

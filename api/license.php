@@ -10,7 +10,6 @@ global $LICENSE_CONFIG;
 $clientId   = $LICENSE_CONFIG['client_id']   ?? 'dev';
 $gistUrl    = $LICENSE_CONFIG['gist_url']    ?? '';
 $cacheHours = (int)($LICENSE_CONFIG['cache_hours'] ?? 6);
-$graceHours = (int)($LICENSE_CONFIG['grace_hours'] ?? 24);
 
 // ── Dev mode — always active ──────────────────────────────────────────
 if ($clientId === 'dev') {
@@ -79,20 +78,18 @@ if ($gistUrl !== '') {
 if (!$fetched) {
     $cache = read_cache($cacheFile);
     if ($cache) {
-        $ageHours = ($now - (int)($cache['fetched_at'] ?? 0)) / 3600;
-        if ($ageHours <= $graceHours) {
-            // Cache is within grace period — trust it
-            $active = (bool)($cache['active'] ?? false);
-            $reason = (string)($cache['reason'] ?? '');
+        // Can't reach server — trust last known status from cache
+        $active = (bool)($cache['active'] ?? false);
+        $reason = (string)($cache['reason'] ?? '');
+        if (!$active) {
+            $reason = $reason ?: 'License inactive';
         } else {
-            // Cache too old and can't reach server — fail safe (allow)
-            $active = true;
-            $reason = 'License server unreachable — running in grace mode';
+            $reason = 'License server unreachable — using last known status';
         }
     } else {
-        // No cache and no server — allow (first run / no internet yet)
-        $active = true;
-        $reason = 'No license cache — allowing startup';
+        // No cache and no server — deny access
+        $active = false;
+        $reason = 'License server unreachable and no local cache found';
     }
 }
 
