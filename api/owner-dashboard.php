@@ -332,19 +332,13 @@ try {
     $stmt = $pdo->query('SELECT COALESCE(SUM(balance),0) as total FROM credit_sales WHERE status != "paid"');
     $total_debt = (float)$stmt->fetchColumn();
 
-    $stmt = $pdo->prepare('SELECT COALESCE(ri.product_name,"Unknown") as name, SUM(ri.quantity) as qty, SUM(ri.total_price) as revenue FROM receipt_items ri JOIN receipts r ON ri.receipt_id = r.id WHERE DATE(r.created_at) = ? GROUP BY ri.product_id, ri.product_name ORDER BY qty DESC LIMIT 5');
-    $stmt->execute([$today]); $top_products = $stmt->fetchAll();
 
-    $stmt = $pdo->query('SELECT invoice_number, customer_name, total, payment_method, created_at, created_by_username FROM receipts ORDER BY created_at DESC LIMIT 10');
-    $recent_receipts = $stmt->fetchAll();
 
-    $stmt = $pdo->prepare('SELECT COALESCE(created_by_username,"Unknown") as username, COUNT(*) as receipts, COALESCE(SUM(total),0) as sales FROM receipts WHERE DATE(created_at) = ? GROUP BY created_by ORDER BY sales DESC');
-    $stmt->execute([$today]); $staff_today = $stmt->fetchAll();
 
     $stmt = $pdo->query("SELECT setting_key, setting_value FROM company_settings");
     $settings = []; foreach ($stmt->fetchAll() as $row) $settings[$row['setting_key']] = $row['setting_value'];
 
-    echo json_encode(['today' => $today_summary, 'yesterday' => $yesterday_summary, 'weekly_trend' => $weekly_trend, 'low_stock' => $low_stock, 'out_of_stock' => $out_of_stock, 'total_debt' => $total_debt, 'top_products' => $top_products, 'recent_receipts' => $recent_receipts, 'staff_today' => $staff_today, 'company' => $settings, 'generated_at' => date('Y-m-d H:i:s')]);
+    echo json_encode(['today' => $today_summary, 'yesterday' => $yesterday_summary, 'weekly_trend' => $weekly_trend, 'low_stock' => $low_stock, 'out_of_stock' => $out_of_stock, 'total_debt' => $total_debt, 'company' => $settings, 'generated_at' => date('Y-m-d H:i:s')]);
 
 } catch (Throwable $e) {
     http_response_code(500);

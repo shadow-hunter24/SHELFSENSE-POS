@@ -179,25 +179,9 @@
       <div class="section-title">⏰ Expiring Soon</div>
       <div id="ov-expiring"></div>
 
-      <!-- Stock Alerts -->
-      <div class="section-title">📦 Stock Alerts</div>
+      <!-- Restock Alerts (stock levels + predictions merged) -->
+      <div class="section-title">📦 Restock Alerts</div>
       <div id="ov-stock-alerts"></div>
-
-      <!-- Running Out -->
-      <div class="section-title">🔮 Running Out Soon</div>
-      <div id="ov-predictions"></div>
-
-      <!-- Top Debtors -->
-      <div class="section-title">💳 Outstanding Debts</div>
-      <div id="ov-debtors"></div>
-
-      <!-- Staff Today -->
-      <div class="section-title">👥 Staff Performance Today</div>
-      <div id="ov-staff"></div>
-
-      <!-- Top Products -->
-      <div class="section-title">🏆 Top Products Today</div>
-      <div id="ov-top-products"></div>
 
       <!-- WhatsApp -->
       <div class="section-title">📲 Share Summary</div>
@@ -243,9 +227,6 @@
 
     <!-- ── TAB: TEAM & FINANCE ── -->
     <div id="tab-team" class="tab-content-owner">
-      <div class="section-title">Cash Reconciliation</div>
-      <div id="cash-recon-content"></div>
-
       <div class="section-title">Outstanding Debts</div>
       <div id="customers-debt-list"></div>
 
@@ -445,7 +426,7 @@ function switchTab(tab){
 function loadCurrentTab(){
   if(currentTab==='dashboard'){ loadOverview(); loadAlerts(); }
   else if(currentTab==='sales') loadLiveReceipts();
-  else if(currentTab==='stock') searchProducts();
+  else if(currentTab==='stock'){ document.getElementById('price-search').value=''; searchProducts(); }
   else if(currentTab==='team'){ loadFinancial(); loadStaff(); }
 }
 
@@ -461,11 +442,10 @@ function salesToggle(view){
 // ── OVERVIEW ─────────────────────────────────────────────────────
 async function loadOverview(){
   // Fetch main dashboard + expiry + inventory predictions in parallel
-  const [d, expiryData, predictData, debtData] = await Promise.all([
+  const [d, expiryData, predictData] = await Promise.all([
     api(''),
     fetch('api/batches.php?status=expiring').then(r=>r.json()).catch(()=>({items:[]})),
-    fetch('api/analytics.php?type=inventory_predictions').then(r=>r.json()).catch(()=>({predictions:[]})),
-    api('customers')
+    fetch('api/analytics.php?type=inventory_predictions').then(r=>r.json()).catch(()=>({predictions:[]}))
   ]);
   if(!d) return;
 
@@ -506,49 +486,21 @@ async function loadOverview(){
         </div>`;
       }).join('');
 
-  // Stock alerts
+  // Restock alerts: out-of-stock and low-stock items first, then prediction items not already listed
   let stockHtml = '';
-  (d.out_of_stock||[]).forEach(p=>{ stockHtml+=`<div class="list-item d-flex justify-content-between"><span class="name">${p.name}</span><span class="badge-pill" style="background:#ef4444;color:white;">OUT OF STOCK</span></div>`; });
-  (d.low_stock||[]).forEach(p=>{ stockHtml+=`<div class="list-item d-flex justify-content-between"><span class="name">${p.name}</span><span class="badge-pill" style="background:#f59e0b;color:#000;">${p.quantity} left</span></div>`; });
+  const restockSeen = new Set();
+  (d.out_of_stock||[]).forEach(p=>{ restockSeen.add(p.name); stockHtml+=`<div class="list-item d-flex justify-content-between"><span class="name">${p.name}</span><span class="badge-pill" style="background:#ef4444;color:white;">OUT OF STOCK</span></div>`; });
+  (d.low_stock||[]).forEach(p=>{ if(restockSeen.has(p.name)) return; restockSeen.add(p.name); stockHtml+=`<div class="list-item d-flex justify-content-between"><span class="name">${p.name}</span><span class="badge-pill" style="background:#f59e0b;color:#000;">${p.quantity} left</span></div>`; });
+  (predictData.predictions||[]).filter(p=>['critical','urgent','out_of_stock'].includes(p.status) && !restockSeen.has(p.name)).slice(0,6).forEach(p=>{
+    restockSeen.add(p.name);
+    const color = p.status==='out_of_stock'?'#ef4444':p.status==='critical'?'#ef4444':'#f59e0b';
+    const label = p.status==='out_of_stock'?'OUT':p.days_left!=null?`${p.days_left}d`:'low';
+    stockHtml+=`<div class="list-item d-flex justify-content-between align-items-center">
+      <div><div class="name">${p.name}</div><div class="sub">${p.current_stock} units · reorder ${p.reorder_qty}</div></div>
+      <span class="badge-pill" style="background:${color};color:white;">${label}</span>
+    </div>`;
+  });
   document.getElementById('ov-stock-alerts').innerHTML = stockHtml||'<div class="list-item" style="color:#22c55e;"><i class="bi bi-check-circle"></i> All stock levels OK</div>';
-
-  // Inventory predictions (running out)
-  const preds = (predictData.predictions||[]).filter(p=>['critical','urgent','out_of_stock'].includes(p.status)).slice(0,6);
-  document.getElementById('ov-predictions').innerHTML = preds.length===0
-    ? '<div class="list-item" style="color:#22c55e;"><i class="bi bi-check-circle"></i> No urgent restock needed</div>'
-    : preds.map(p=>{
-        const color = p.status==='out_of_stock'?'#ef4444':p.status==='critical'?'#ef4444':'#f59e0b';
-        const label = p.status==='out_of_stock'?'OUT':p.days_left!=null?`${p.days_left}d`:'low';
-        return `<div class="list-item d-flex justify-content-between align-items-center">
-          <div><div class="name">${p.name}</div><div class="sub">${p.current_stock} units · reorder ${p.reorder_qty}</div></div>
-          <span class="badge-pill" style="background:${color};color:white;">${label}</span>
-        </div>`;
-      }).join('');
-
-  // Top debtors
-  const debtors = (debtData?.items||[]).filter(c=>parseFloat(c.total_debt)>0).slice(0,5);
-  document.getElementById('ov-debtors').innerHTML = debtors.length===0
-    ? '<div class="list-item" style="color:#22c55e;"><i class="bi bi-check-circle"></i> No outstanding debts</div>'
-    : debtors.map(c=>`<div class="list-item d-flex justify-content-between align-items-center">
-        <div><div class="name">${c.name}</div><div class="sub">${c.phone||'No phone'}</div></div>
-        <span style="color:#ef4444;font-weight:700;">${fmt(c.total_debt)}</span>
-      </div>`).join('');
-
-  // Staff today
-  document.getElementById('ov-staff').innerHTML = (d.staff_today||[]).length===0
-    ? '<div class="list-item" style="color:#64748b;">No sales recorded today</div>'
-    : d.staff_today.map(s=>`<div class="list-item d-flex justify-content-between align-items-center">
-        <div><div class="name"><i class="bi bi-person-circle"></i> ${s.username}</div><div class="sub">${s.receipts} receipts</div></div>
-        <div style="text-align:right;"><div style="color:#22c55e;font-weight:700;">${fmt(s.sales)}</div></div>
-      </div>`).join('');
-
-  // Top products
-  document.getElementById('ov-top-products').innerHTML = (d.top_products||[]).length===0
-    ? '<div class="list-item" style="color:#64748b;">No sales today</div>'
-    : d.top_products.map((p,i)=>`<div class="list-item d-flex justify-content-between">
-        <div><span style="color:#64748b;font-size:11px;">#${i+1}</span> <span class="name">${p.name}</span><div class="sub">${p.qty} units</div></div>
-        <div style="color:#f59e0b;font-weight:700;">${fmt(p.revenue)}</div>
-      </div>`).join('');
 
   // WhatsApp summary
   const company = d.company?.company_name||'ShelfSense';
@@ -563,7 +515,6 @@ async function loadOverview(){
     (expiring.length>0?`⏰ *Expiring Soon:*\n${expiring.slice(0,3).map(b=>`• ${b.product_name} (${b.days_until_expiry}d)`).join('\n')}\n\n`:'')+
     (d.out_of_stock?.length>0?`🔴 *Out of Stock:*\n${d.out_of_stock.map(p=>`• ${p.name}`).join('\n')}\n\n`:'')+
     (d.low_stock?.length>0?`⚠️ *Low Stock:*\n${d.low_stock.map(p=>`• ${p.name} (${p.quantity})`).join('\n')}\n\n`:'')+
-    (debtors.length>0?`💳 *Top Debtors:*\n${debtors.slice(0,3).map(c=>`• ${c.name}: ${fmt(c.total_debt)}`).join('\n')}\n\n`:'')+
     `_Sent from ${d.company?.company_name || 'ShelfSense'} POS_`;
 }
 
@@ -613,6 +564,8 @@ async function loadPnl(){
       ${[['Cash',s.cash_sales,'#22c55e'],['MoMo',s.momo_sales,'#3b82f6'],['Credit',s.credit_sales,'#ef4444']].map(([l,v,c])=>
         `<div class="d-flex justify-content-between mb-1"><span style="color:#94a3b8;">${l}</span><span style="color:${c};font-weight:700;">${fmt(v)}</span></div>`).join('')}
     </div>
+    <div class="section-title">Cash Reconciliation</div>
+    <div id="cash-recon-content"></div>
     <div class="section-title">By Staff</div>
     ${(d.by_staff||[]).map(s=>`<div class="list-item d-flex justify-content-between">
       <div><div class="name">${s.username}</div><div class="sub">${s.receipts} receipts</div></div>
@@ -623,12 +576,14 @@ async function loadPnl(){
       <div><span style="color:#64748b;">#${i+1}</span> <span class="name">${p.name}</span><div class="sub">${p.qty} units</div></div>
       <div style="color:#f59e0b;font-weight:700;">${fmt(p.revenue)}</div>
     </div>`).join('')||'<div class="list-item" style="color:#64748b;">No sales</div>'}`;
+  loadCashRecon();
 }
 
 // ── PRICE CONTROL ─────────────────────────────────────────────────
 let priceSearchTimer;
-function searchProducts(){
+function searchProducts(immediate=false){
   clearTimeout(priceSearchTimer);
+  const delay = immediate ? 0 : 300;
   priceSearchTimer = setTimeout(async ()=>{
     const q = document.getElementById('price-search').value.trim();
     const d = await api('products&q='+encodeURIComponent(q));
@@ -724,11 +679,11 @@ async function loadAlerts(){
 
 // ── FINANCIAL ────────────────────────────────────────────────────
 async function loadFinancial(){
-  await Promise.all([loadCashRecon(), loadCustomersDebt(), loadStaffActivity()]);
+  await Promise.all([loadCustomersDebt(), loadStaffActivity()]);
 }
 
 async function loadCashRecon(){
-  const date = new Date().toISOString().split('T')[0];
+  const date = document.getElementById('pnl-date').value || new Date().toISOString().split('T')[0];
   const d = await api('cash_recon&date='+date);
   if(!d) return;
   document.getElementById('cash-recon-content').innerHTML = `
@@ -745,12 +700,6 @@ async function loadCashRecon(){
         <span style="color:#94a3b8;">Credit (Owed)</span>
         <span style="color:#ef4444;font-weight:700;">${fmt(d.credit)}</span>
       </div>
-      <hr style="border-color:#334155;">
-      <div class="d-flex justify-content-between">
-        <span style="font-weight:700;">Total Revenue</span>
-        <span style="color:#22c55e;font-weight:800;font-size:16px;">${fmt(d.total_revenue)}</span>
-      </div>
-      <div class="sub mt-1">${d.total_receipts} receipts today</div>
     </div>`;
 }
 
